@@ -215,7 +215,7 @@ function TabCV({ candidate }) {
 }
 
 // ── Tab: Entrevista ───────────────────────────────────────────────────────────
-function TabInterview({ candidate }) {
+function TabInterview({ candidate, navigate }) {
   const transcript = candidate.interviewTranscript;
 
   if (!transcript || transcript.length === 0) {
@@ -296,6 +296,16 @@ function TabInterview({ candidate }) {
           );
         })}
       </div>
+
+      {(candidate.stage === 'filtradoIA' || candidate.stage === 'entrevistaPendiente') && (
+        <button
+          className="btn btn-secondary"
+          style={{ marginTop: 16 }}
+          onClick={() => navigate('/entrevista/' + candidate.id)}
+        >
+          Abrir sala de entrevista →
+        </button>
+      )}
     </div>
   );
 }
@@ -509,6 +519,7 @@ export default function CandidateProfile() {
     : 'cv';
   const [activeTab, setActiveTab] = useState(initialTab);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [confirmModal, setConfirmModal] = useState(null); // null | 'approve' | 'reject'
 
   const candidate = getCandidate(candidateId);
   const job = candidate ? getJob(candidate.jobId) : null;
@@ -553,6 +564,14 @@ export default function CandidateProfile() {
   const handleDiscard = () => {
     updateCandidate(candidate.id, { humanApproved: false });
     addToast('Candidatura cerrada para esta fase.', 'info');
+  };
+
+  const handleConfirmAction = () => {
+    if (confirmModal === 'approve') {
+      handleApprove();
+    } else if (confirmModal === 'reject') {
+      handleDiscard();
+    }
   };
 
   // Transcript ref chip handler: switches tab and scrolls to message
@@ -1060,13 +1079,14 @@ export default function CandidateProfile() {
           gap: 20px;
         }
         .cp-eval-disclaimer {
-          background: var(--blue-subtle);
-          border: 1px solid var(--blue-pale);
+          background: var(--blue-pale);
+          border-left: 3px solid var(--blue);
           border-radius: var(--radius);
-          padding: 12px 16px;
-          font-size: 13px;
+          padding: 10px 14px;
+          font-size: 12px;
           color: var(--text-2);
           line-height: 1.6;
+          margin-bottom: 16px;
         }
         .cp-eval-summary-text {
           font-size: 14px;
@@ -1206,6 +1226,41 @@ export default function CandidateProfile() {
           }
           .cp-hdr-name { font-size: 16px; }
         }
+
+        /* Confirmation modal */
+        .cp-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,38,100,0.25);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 600;
+        }
+        .cp-modal {
+          background: var(--bg);
+          border-radius: var(--radius-lg);
+          border: 1px solid var(--border);
+          padding: 24px;
+          width: min(460px, 90vw);
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        .cp-modal-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--navy); }
+        .cp-modal-body { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+        .cp-modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+        .btn-danger {
+          background: var(--red);
+          color: white;
+          border: none;
+          padding: 8px 16px;
+          border-radius: var(--radius);
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+        }
+        .btn-danger:hover { opacity: 0.9; }
       `}</style>
 
       <div className="cp-outer">
@@ -1230,14 +1285,14 @@ export default function CandidateProfile() {
                 <button
                   className="btn btn-sm"
                   style={{ background: '#16A34A', color: '#fff', border: 'none' }}
-                  onClick={handleApprove}
+                  onClick={() => setConfirmModal('approve')}
                 >
                   Aprobar
                 </button>
                 <button
                   className="btn btn-sm"
                   style={{ background: 'transparent', color: 'var(--text-2)', border: '1px solid var(--border-strong)' }}
-                  onClick={handleDiscard}
+                  onClick={() => setConfirmModal('reject')}
                 >
                   No continuar
                 </button>
@@ -1289,7 +1344,7 @@ export default function CandidateProfile() {
             {/* Tab content */}
             <div className={`cp-tab-panel ${isInterviewTab ? 'cp-tab-panel--interview' : ''}`}>
               {activeTab === 'cv' && <TabCV candidate={candidate} />}
-              {activeTab === 'interview' && <TabInterview candidate={candidate} />}
+              {activeTab === 'interview' && <TabInterview candidate={candidate} navigate={navigate} />}
               {activeTab === 'evaluation' && <TabEvaluation candidate={candidate} />}
               {activeTab === 'history' && <AuditLog candidate={candidate} job={job} />}
               {activeTab === 'notes' && <NotesTab candidate={candidate} />}
@@ -1305,6 +1360,31 @@ export default function CandidateProfile() {
         candidate={candidate}
         job={job}
       />
+
+      {/* Confirmation modal */}
+      {confirmModal && (
+        <div className="cp-modal-backdrop" onClick={() => setConfirmModal(null)}>
+          <div className="cp-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="cp-modal-title">
+              {confirmModal === 'approve' ? 'Confirmar aprobación' : 'Confirmar descarte'}
+            </h3>
+            <p className="cp-modal-body">
+              {confirmModal === 'approve'
+                ? `¿Confirmar la aprobación de ${candidate?.name}? Pasará a 'Entrevistas completadas' y aparecerá en la Bandeja de entrada listo para publicar en Taleo.`
+                : `¿Confirmar que ${candidate?.name} no continúa en el proceso? Quedará registrado como 'No continúa' en el historial.`}
+            </p>
+            <div className="cp-modal-footer">
+              <button className="btn btn-ghost btn-sm" onClick={() => setConfirmModal(null)}>Cancelar</button>
+              <button
+                className={`btn btn-sm ${confirmModal === 'approve' ? 'btn-primary' : 'btn-danger'}`}
+                onClick={() => { handleConfirmAction(); setConfirmModal(null); }}
+              >
+                {confirmModal === 'approve' ? 'Confirmar aprobación' : 'Confirmar descarte'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
