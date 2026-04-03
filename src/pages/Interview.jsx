@@ -1071,6 +1071,53 @@ export default function Interview() {
         @keyframes ring-pulse { 0%, 100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.08); opacity: 0.3; } }
         .ana-circle { width: 72px; height: 72px; border-radius: 50%; background: var(--navy); color: white; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
         .ana-label { font-size: 12px; color: var(--text-3); text-align: center; margin-top: 8px; }
+        @keyframes anaPulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(16,50,207,0.35); }
+          50% { box-shadow: 0 0 0 10px rgba(16,50,207,0); }
+        }
+        .ana-speaking { animation: anaPulse 1.5s ease-in-out infinite; }
+
+        /* Pre-interview candidate context */
+        .pre-score-wrap {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 8px 0 4px;
+          font-size: 11px;
+          color: var(--text-2);
+        }
+        .pre-score-bar-track {
+          flex: 1;
+          height: 4px;
+          background: var(--border);
+          border-radius: 2px;
+          overflow: hidden;
+        }
+        .pre-score-bar-fill {
+          height: 100%;
+          background: var(--green);
+          border-radius: 2px;
+          transition: width 600ms ease-out;
+        }
+        .pre-score-label {
+          white-space: nowrap;
+          font-size: 11px;
+        }
+        .pre-reqs {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          margin-bottom: 8px;
+        }
+        .pre-req-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 4px;
+          font-size: 11px;
+          color: var(--text-3);
+          line-height: 1.4;
+        }
+        .pre-req-dot { flex-shrink: 0; }
 
         /* Decision panel */
         .iv-decision-panel { margin-top: 20px; padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); }
@@ -1147,13 +1194,33 @@ export default function Interview() {
                 </div>
               </div>
 
+              {/* Candidate context — show aiScore and job requirements before interview starts */}
+              {!started && candidate?.aiScore && (
+                <div className="pre-score-wrap">
+                  <div className="pre-score-bar-track">
+                    <div className="pre-score-bar-fill" style={{ width: candidate.aiScore + '%' }} />
+                  </div>
+                  <span className="pre-score-label">{candidate.aiScore}/100 · Preseleccionado por IA</span>
+                </div>
+              )}
+              {!started && job?.requirements?.length > 0 && (
+                <div className="pre-reqs">
+                  {job.requirements.slice(0, 3).map((req, i) => (
+                    <div key={i} className="pre-req-item">
+                      <span className="pre-req-dot">·</span>
+                      <span>{req.label || req}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <div className="iv-divider" />
 
               <div className="iv-section">
                 <div className="ana-avatar-wrap">
                   <div className="ana-avatar">
                     <div className={`ana-ring ${isSpeaking ? 'active' : ''}`} />
-                    <div className="ana-circle">A</div>
+                    <div className={`ana-circle ${(isSpeaking || voiceState === 'speaking' || (simMode && simTyping)) ? 'ana-speaking' : ''}`}>A</div>
                   </div>
                   <div className="ana-label">
                     {isSpeaking
@@ -1226,6 +1293,7 @@ export default function Interview() {
                               ? 'iv-dot-active'
                               : 'iv-dot-pending'
                           }`}
+                          title={questions[i]?.ana ? questions[i].ana.slice(0, 80) : questions[i]?.text ? questions[i].text.slice(0, 80) : `Pregunta ${i + 1}`}
                         />
                       </div>
                     ))}
@@ -1463,20 +1531,25 @@ export default function Interview() {
           {!started && !simMode && (
             <>
               <button
-                className="btn btn-primary btn-lg"
-                onClick={handleStart}
-                disabled={claudeLoading}
-              >
-                <Mic size={16} />
-                Iniciar entrevista
-              </button>
-              <button
-                className="btn btn-secondary btn-lg"
+                className="btn btn-primary"
+                data-tour="sim-button"
+                style={{ padding: '12px 24px', fontSize: 15 }}
                 onClick={runSimulation}
                 disabled={claudeLoading}
               >
                 ▶ Simular entrevista
               </button>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <button
+                  className="btn btn-ghost"
+                  onClick={handleStart}
+                  disabled={claudeLoading}
+                >
+                  <Mic size={16} />
+                  Iniciar entrevista
+                </button>
+                <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Requiere micrófono del navegador</span>
+              </div>
             </>
           )}
           {started && !finished && !simMode && (
