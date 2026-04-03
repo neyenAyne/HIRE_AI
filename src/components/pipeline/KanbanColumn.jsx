@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import CandidateCard from './CandidateCard';
 
 const STAGE_COLORS = {
@@ -139,7 +140,7 @@ export default function KanbanColumn({
         {/* Hint for nuevo column */}
         {stage === 'nuevo' && candidates.length > 0 && (
           <div className="column-hint">
-            <span style={{ fontSize: 12 }}>ⓘ</span>
+            <Info size={12} />
             Evalúa estos CVs automáticamente con el botón de arriba
           </div>
         )}
