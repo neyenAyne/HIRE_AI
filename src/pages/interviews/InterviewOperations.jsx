@@ -93,7 +93,7 @@ export default function InterviewOperations() {
   const pendingCount = rows.reduce((sum, row) => sum + row.pending, 0);
   const usedCount = rows.reduce((sum, row) => sum + row.interviewBudgetUsed, 0);
   const maxCount = rows.reduce((sum, row) => sum + row.interviewBudgetMax, 0);
-  const pausedCount = rows.filter(row => row.mappingStatus === 'paused_limit').length;
+  const pausedCount = rows.filter(row => row.mappingStatus === 'paused_limit' || row.mappingStatus === 'paused').length;
 
   function handlePause(id) {
     updateOrchestration(id, { mappingStatus: 'paused' });
