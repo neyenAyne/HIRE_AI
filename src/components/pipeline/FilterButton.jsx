@@ -27,6 +27,40 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
     let advanced = 0;
     let discarded = 0;
     let errors = 0;
+    let usedFallback = false;
+
+    function tryFallback(candidate) {
+      if (job.id === 'job-001') {
+        const score = candidate.hasTIP ? 70 : 25;
+        const rec = candidate.hasTIP ? 'advance' : 'discard';
+        return { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
+      }
+      if (job.id === 'job-002') {
+        const expText = (candidate.experience || []).map(e => `${e.role || ''} ${e.description || ''}`).join(' ');
+        const hasRelevant = /hotel|limpieza|pisos|camarero/i.test(expText);
+        const score = hasRelevant ? 65 : 30;
+        const rec = hasRelevant ? 'advance' : 'discard';
+        return { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
+      }
+      return null;
+    }
+
+    function applyFallback(candidate, result) {
+      usedFallback = true;
+      updateCandidate(candidate.id, {
+        aiScore: result.score,
+        aiSummary: result.summary,
+        aiRecommendation: result.recommendation,
+      });
+      if (result.recommendation === 'advance') {
+        moveCandidateStage(candidate.id, STAGES.FILTRADO_IA);
+        advanced++;
+      } else {
+        discarded++;
+      }
+      setProgress((prev) => ({ ...prev, done: prev.done + 1 }));
+      return { candidateId: candidate.id, score: result.score, recommendation: result.recommendation, fallback: true };
+    }
 
     const results = await Promise.allSettled(
       newCandidates.map(async (candidate) => {
@@ -40,33 +74,8 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
             maxTokens: 512,
           });
         } catch (err) {
-          // Local fallback: rule-based scoring for known jobs
-          let fallbackResult = null;
-          if (job.id === 'job-001') {
-            const score = candidate.hasTIP ? 70 : 25;
-            const rec = candidate.hasTIP ? 'advance' : 'discard';
-            fallbackResult = { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
-          } else if (job.id === 'job-002') {
-            const expText = (candidate.experience || []).map(e => `${e.role || ''} ${e.description || ''}`).join(' ');
-            const hasRelevant = /hotel|limpieza|pisos|camarero/i.test(expText);
-            const score = hasRelevant ? 65 : 30;
-            const rec = hasRelevant ? 'advance' : 'discard';
-            fallbackResult = { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
-          }
-
-          if (fallbackResult) {
-            updateCandidate(candidate.id, {
-              aiScore: fallbackResult.score,
-              aiSummary: fallbackResult.summary,
-              aiRecommendation: fallbackResult.recommendation,
-            });
-            moveCandidateStage(candidate.id, STAGES.FILTRADO_IA);
-            if (fallbackResult.recommendation === 'advance') advanced++;
-            else discarded++;
-            setProgress((prev) => ({ ...prev, done: prev.done + 1 }));
-            return { candidateId: candidate.id, score: fallbackResult.score, recommendation: fallbackResult.recommendation, fallback: true };
-          }
-
+          const fb = tryFallback(candidate);
+          if (fb) return applyFallback(candidate, fb);
           errors++;
           setProgress((prev) => ({ ...prev, done: prev.done + 1 }));
           return { candidateId: candidate.id, error: err.message };
@@ -75,10 +84,11 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
         // Parse JSON response
         let parsed = null;
         try {
-          // Strip possible markdown code fences
           const cleaned = raw.replace(/```json?\n?/gi, '').replace(/```/g, '').trim();
           parsed = JSON.parse(cleaned);
         } catch {
+          const fb = tryFallback(candidate);
+          if (fb) return applyFallback(candidate, fb);
           errors++;
           setProgress((prev) => ({ ...prev, done: prev.done + 1 }));
           return { candidateId: candidate.id, error: 'Invalid JSON response' };
@@ -92,15 +102,12 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
           aiSalaryFit: parsed.salaryFit ?? null,
           aiAvailabilityOk: parsed.availabilityOk ?? null,
           aiDistanceOk: parsed.distanceOk ?? null,
-          // Codex audit fix: keep optional CV criteria breakdown when the model returns it.
           aiScoreBreakdown: parsed.criteria ?? null,
           aiRecommendation: parsed.recommendation ?? null,
         });
 
-        // Move all evaluated candidates to FILTRADO_IA
-        moveCandidateStage(candidate.id, STAGES.FILTRADO_IA);
-
         if (parsed.recommendation === 'advance' || parsed.recommendation === 'review') {
+          moveCandidateStage(candidate.id, STAGES.FILTRADO_IA);
           advanced++;
         } else {
           discarded++;
@@ -120,15 +127,16 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
 
     // Summary toast
     const total = newCandidates.length;
-    const processed = total - errors;
-    if (errors > 0) {
+    if (errors === total) {
+      addToast('No se pudo evaluar. Revisa las candidaturas manualmente.', 'error');
+    } else if (usedFallback) {
       addToast(
-        `Preselección automática completada: ${processed} evaluados, ${advanced} para avanzar, ${discarded} candidaturas cerradas. ${errors} error(es).`,
-        'warning'
+        `${total} evaluadas con criterios locales · ${advanced} avanzan · ${discarded} requieren revisión manual`,
+        'info'
       );
     } else {
       addToast(
-        `Preselección automática completada: ${advanced} candidaturas pasan a entrevista y ${discarded} se cierran en esta fase, sobre ${total} evaluadas.`,
+        `${total} candidaturas evaluadas · ${advanced} avanzan a preselección`,
         'success'
       );
     }
