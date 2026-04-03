@@ -520,7 +520,7 @@ export default function CvDrawer({
                   {scoreBreakdown.reliabilityBlock && (
                     <>
                       <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-                        Indicadores de ajuste
+                        Indicadores de idoneidad
                       </div>
                       {Object.entries(scoreBreakdown.reliabilityBlock).map(([key, value]) => {
                         if (value == null) return null;

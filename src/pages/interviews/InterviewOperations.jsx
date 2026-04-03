@@ -149,7 +149,7 @@ export default function InterviewOperations() {
               <Layers3 size={14} />
               Seguimiento operativo
             </div>
-            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: 'var(--navy)', lineHeight: 1.1 }}>Ofertas activas</h1>
+            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, color: 'var(--navy)', lineHeight: 1.1 }}>Seguimiento de Ana</h1>
             <p style={{ margin: '10px 0 0', fontSize: 14, color: 'var(--text-3)', lineHeight: 1.6 }}>
               Supervisa el volumen de entrevistas por oferta, detecta los procesos pausados y amplía el límite cuando haga falta.
             </p>

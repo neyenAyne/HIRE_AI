@@ -34,7 +34,7 @@ function statusConfig(status) {
     case 'draft_ready':
       return { label: 'Lista para activar', color: 'var(--blue)', bg: 'var(--blue-subtle)' };
     case 'suggested':
-      return { label: 'Asignación sugerida', color: 'var(--blue)', bg: 'var(--blue-subtle)' };
+      return { label: 'Plantilla sugerida', color: 'var(--blue)', bg: 'var(--blue-subtle)' };
     case 'paused_limit':
       return { label: 'Pausada por límite', color: 'var(--yellow)', bg: 'var(--yellow-bg)' };
     case 'active':
@@ -353,7 +353,7 @@ function ActivationDrawer({
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 8 }}>Resumen de activación</div>
               <div style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
                 <div><strong>Plantilla:</strong> {templateLabel}</div>
-                <div><strong>Guía:</strong> reutilizada</div>
+                <div><strong>Guía:</strong> Plantilla aplicada</div>
                 <div><strong>Límite:</strong> {offer.interviewBudgetMax} entrevistas</div>
                 <div><strong>Visible en Ofertas activas:</strong> sí, tras activar</div>
               </div>

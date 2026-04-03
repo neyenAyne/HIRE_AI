@@ -203,7 +203,7 @@ function CandidateColumn({ candidate, dimensions, reliabilityDimensions, showRel
       {showReliabilitySection && (
         <div className="comp-section">
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
-            Indicadores de ajuste
+            Indicadores de idoneidad
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {reliabilityDimensions.map((dim) => {

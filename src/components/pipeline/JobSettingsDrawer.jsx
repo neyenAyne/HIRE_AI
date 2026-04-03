@@ -957,7 +957,7 @@ function SkillsTab({ jobId, config, showSaved }) {
   );
 }
 
-// ─── Tab 3: Indicadores de ajuste ────────────────────────────────────────────
+// ─── Tab 3: Indicadores de idoneidad ────────────────────────────────────────────
 
 function ReliabilityTab({ jobId, config, showSaved }) {
   const { updateJobConfig } = useApp();
@@ -1321,7 +1321,7 @@ export default function JobSettingsDrawer({ jobId, isOpen, onClose, configJobId 
   const tabs = [
     { key: 'questions', label: 'Preguntas' },
     { key: 'skills', label: 'Skills' },
-    { key: 'reliability', label: 'Indicadores de ajuste' },
+    { key: 'reliability', label: 'Indicadores de idoneidad' },
     { key: 'ana', label: 'Ana' },
     { key: 'instructions', label: 'Instrucciones adicionales' },
   ];

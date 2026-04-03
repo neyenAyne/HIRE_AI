@@ -124,7 +124,7 @@ function LeftColumn({ candidate, skillDims, reliabilityDims, onTranscriptRef }) 
       {reliabilityData !== null && reliabilityDims.length > 0 && (
         <>
           <div className="cp-left-section-hdr" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span>Indicadores de ajuste</span>
+            <span>Indicadores de idoneidad</span>
             <span className="cp-left-legal-chip">
               <Scale size={10} />
               No analiza voz · EU AI Act Art.5
@@ -558,12 +558,12 @@ export default function CandidateProfile() {
       humanApprovedAt: new Date().toISOString(),
       humanApprovedBy: 'Equipo de RRHH',
     });
-    addToast('Candidato aprobado para avanzar en el proceso.', 'success');
+    addToast(`${candidate.name} avanzada/o · Lista para publicar en Taleo`, 'success');
   };
 
   const handleDiscard = () => {
     updateCandidate(candidate.id, { humanApproved: false });
-    addToast('Candidatura cerrada para esta fase.', 'info');
+    addToast('Candidatura descartada. Quedará registrada en el historial.', 'info');
   };
 
   const handleConfirmAction = () => {
@@ -1287,14 +1287,14 @@ export default function CandidateProfile() {
                   style={{ background: '#16A34A', color: '#fff', border: 'none' }}
                   onClick={() => setConfirmModal('approve')}
                 >
-                  Aprobar
+                  Avanzar candidatura
                 </button>
                 <button
                   className="btn btn-sm"
                   style={{ background: 'transparent', color: 'var(--text-2)', border: '1px solid var(--border-strong)' }}
                   onClick={() => setConfirmModal('reject')}
                 >
-                  No continuar
+                  Descartar candidatura
                 </button>
               </>
             ) : (
@@ -1366,12 +1366,12 @@ export default function CandidateProfile() {
         <div className="cp-modal-backdrop" onClick={() => setConfirmModal(null)}>
           <div className="cp-modal" onClick={e => e.stopPropagation()}>
             <h3 className="cp-modal-title">
-              {confirmModal === 'approve' ? 'Confirmar aprobación' : 'Confirmar descarte'}
+              {confirmModal === 'approve' ? 'Avanzar candidatura' : 'Descartar candidatura'}
             </h3>
             <p className="cp-modal-body">
               {confirmModal === 'approve'
-                ? `¿Confirmar la aprobación de ${candidate?.name} para el puesto "${job?.title}"? Pasará a 'Entrevistas completadas' y aparecerá en la Bandeja de entrada listo para publicar en Taleo.`
-                : `¿Confirmar que ${candidate?.name} no continúa en el proceso para "${job?.title}"? Quedará registrado como 'No continúa' en el historial.`}
+                ? `Vas a validar esta candidatura para que continúe en el proceso de selección para ${job?.title}. Pasará a estar lista para su publicación en Taleo.`
+                : `Vas a cerrar esta candidatura para la oferta actual. Esta acción dejará constancia de la decisión de RRHH en el historial del proceso de selección.`}
             </p>
             <div className="cp-modal-footer">
               <button className="btn btn-ghost btn-sm" onClick={() => setConfirmModal(null)}>Cancelar</button>
@@ -1379,7 +1379,7 @@ export default function CandidateProfile() {
                 className={`btn btn-sm ${confirmModal === 'approve' ? 'btn-primary' : 'btn-danger'}`}
                 onClick={() => { handleConfirmAction(); setConfirmModal(null); }}
               >
-                {confirmModal === 'approve' ? 'Confirmar aprobación' : 'Confirmar descarte'}
+                {confirmModal === 'approve' ? 'Avanzar candidatura' : 'Descartar candidatura'}
               </button>
             </div>
           </div>

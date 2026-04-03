@@ -136,7 +136,7 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
 
   const buttonLabel = isRunning
     ? `Evaluando ${progress.done} de ${progress.total}…`
-    : 'Filtrar con IA';
+    : 'Evaluar candidaturas con IA';
 
   return (
     <button
