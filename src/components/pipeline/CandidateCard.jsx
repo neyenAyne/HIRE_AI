@@ -152,7 +152,7 @@ function StageFiltradoIA({ candidate, onOpenDrawer, onSendToInterview, isFilteri
   );
 }
 
-function StageEntrevistaPendiente({ candidate }) {
+function StageEntrevistaPendiente({ candidate, updateCandidate, addToast }) {
   const sentDate = candidate.interviewLinkSentAt
     ? new Date(candidate.interviewLinkSentAt)
     : null;
@@ -204,6 +204,10 @@ function StageEntrevistaPendiente({ candidate }) {
           className="btn btn-ghost btn-sm card-action-btn"
           disabled={sentToday}
           title={sentToday ? 'Ya se envió un recordatorio hoy' : 'Enviar recordatorio'}
+          onClick={() => {
+            updateCandidate(candidate.id, { lastReminderSentAt: new Date().toISOString() });
+            addToast(`Recordatorio enviado a ${candidate.name}`, 'success');
+          }}
         >
           Enviar recordatorio
         </button>
@@ -274,7 +278,7 @@ export default function CandidateCard({
   hasSelection,
   privacyMode,
 }) {
-  const { getOrchestrationForJob } = useApp();
+  const { getOrchestrationForJob, updateCandidate, addToast } = useApp();
   const orch = getOrchestrationForJob(candidate.jobId);
   const budgetPaused = orch?.mappingStatus === 'paused_limit';
 
@@ -301,7 +305,7 @@ export default function CandidateCard({
           />
         );
       case 'entrevistaPendiente':
-        return <StageEntrevistaPendiente candidate={candidate} />;
+        return <StageEntrevistaPendiente candidate={candidate} updateCandidate={updateCandidate} addToast={addToast} />;
       case 'entrevistado':
         return <StageEntrevistado candidate={candidate} />;
       case 'publicado':

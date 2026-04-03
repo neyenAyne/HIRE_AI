@@ -5,7 +5,8 @@ import { useApp } from '../../context/AppContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 function statusBadge(status) {
-  if (status === 'paused_limit') return { label: 'Pausada por límite', color: 'var(--yellow)', bg: 'var(--yellow-bg)' };
+  if (status === 'paused') return { label: 'Pausado', color: 'var(--text-3)', bg: 'var(--bg-page)' };
+  if (status === 'paused_limit') return { label: 'Límite alcanzado', color: 'var(--yellow)', bg: 'var(--yellow-bg)' };
   return { label: 'Activa', color: 'var(--green)', bg: 'var(--green-bg)' };
 }
 
@@ -53,7 +54,7 @@ export default function InterviewOperations() {
   const isMobile = useMediaQuery('(max-width: 860px)');
 
   const activeRows = useMemo(
-    () => orchestrations.filter(orch => orch.mappingStatus === 'active' || orch.mappingStatus === 'paused_limit'),
+    () => orchestrations.filter(orch => orch.mappingStatus === 'active' || orch.mappingStatus === 'paused_limit' || orch.mappingStatus === 'paused'),
     [orchestrations]
   );
 
@@ -67,6 +68,8 @@ export default function InterviewOperations() {
     const lastActivity = orch.validatedAt || orch.lastSyncAt;
     const nextAction = orch.mappingStatus === 'paused_limit'
       ? 'Ampliar límite'
+      : orch.mappingStatus === 'paused'
+      ? 'Reactivar oferta'
       : pending > 0
         ? 'Revisar respuestas pendientes'
         : completed > 0
@@ -93,7 +96,7 @@ export default function InterviewOperations() {
   const pausedCount = rows.filter(row => row.mappingStatus === 'paused_limit').length;
 
   function handlePause(id) {
-    updateOrchestration(id, { mappingStatus: 'paused_limit' });
+    updateOrchestration(id, { mappingStatus: 'paused' });
     addToast('Oferta pausada por revisión manual.', 'info');
   }
 

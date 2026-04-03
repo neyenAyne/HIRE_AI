@@ -1370,8 +1370,8 @@ export default function CandidateProfile() {
             </h3>
             <p className="cp-modal-body">
               {confirmModal === 'approve'
-                ? `¿Confirmar la aprobación de ${candidate?.name}? Pasará a 'Entrevistas completadas' y aparecerá en la Bandeja de entrada listo para publicar en Taleo.`
-                : `¿Confirmar que ${candidate?.name} no continúa en el proceso? Quedará registrado como 'No continúa' en el historial.`}
+                ? `¿Confirmar la aprobación de ${candidate?.name} para el puesto "${job?.title}"? Pasará a 'Entrevistas completadas' y aparecerá en la Bandeja de entrada listo para publicar en Taleo.`
+                : `¿Confirmar que ${candidate?.name} no continúa en el proceso para "${job?.title}"? Quedará registrado como 'No continúa' en el historial.`}
             </p>
             <div className="cp-modal-footer">
               <button className="btn btn-ghost btn-sm" onClick={() => setConfirmModal(null)}>Cancelar</button>

@@ -1168,7 +1168,7 @@ export default function Interview() {
         <div className="iv-breadcrumb">
           <Link to="/">Dashboard</Link>
           <ChevronRight size={13} className="iv-breadcrumb-sep" />
-          <Link to="/">{job.title}</Link>
+          <Link to={`/oferta/${candidate?.jobId}`}>{job.title}</Link>
           <ChevronRight size={13} className="iv-breadcrumb-sep" />
           <span className="iv-breadcrumb-current">Entrevista — {candidate.name}</span>
         </div>
@@ -1195,7 +1195,7 @@ export default function Interview() {
               </div>
 
               {/* Candidate context — show aiScore and job requirements before interview starts */}
-              {!started && candidate?.aiScore && (
+              {!started && candidate?.aiScore != null && (
                 <div className="pre-score-wrap">
                   <div className="pre-score-bar-track">
                     <div className="pre-score-bar-fill" style={{ width: candidate.aiScore + '%' }} />

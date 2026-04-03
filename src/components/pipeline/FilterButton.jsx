@@ -40,6 +40,33 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
             maxTokens: 512,
           });
         } catch (err) {
+          // Local fallback: rule-based scoring for known jobs
+          let fallbackResult = null;
+          if (job.id === 'job-001') {
+            const score = candidate.hasTIP ? 70 : 25;
+            const rec = candidate.hasTIP ? 'advance' : 'discard';
+            fallbackResult = { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
+          } else if (job.id === 'job-002') {
+            const expText = (candidate.experience || []).map(e => `${e.role || ''} ${e.description || ''}`).join(' ');
+            const hasRelevant = /hotel|limpieza|pisos|camarero/i.test(expText);
+            const score = hasRelevant ? 65 : 30;
+            const rec = hasRelevant ? 'advance' : 'discard';
+            fallbackResult = { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
+          }
+
+          if (fallbackResult) {
+            updateCandidate(candidate.id, {
+              aiScore: fallbackResult.score,
+              aiSummary: fallbackResult.summary,
+              aiRecommendation: fallbackResult.recommendation,
+            });
+            moveCandidateStage(candidate.id, STAGES.FILTRADO_IA);
+            if (fallbackResult.recommendation === 'advance') advanced++;
+            else discarded++;
+            setProgress((prev) => ({ ...prev, done: prev.done + 1 }));
+            return { candidateId: candidate.id, score: fallbackResult.score, recommendation: fallbackResult.recommendation, fallback: true };
+          }
+
           errors++;
           setProgress((prev) => ({ ...prev, done: prev.done + 1 }));
           return { candidateId: candidate.id, error: err.message };
