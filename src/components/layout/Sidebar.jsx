@@ -1,23 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Briefcase, Plug, RotateCcw, MessageSquareQuote, AlertTriangle, Inbox } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, Plug, RotateCcw, MessageSquareQuote, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import BrandMark from './BrandMark';
 
 export default function Sidebar({ isOpen, onClose }) {
-  const { jobs, getCandidatesForJob, addToast, resetData, getOrchestrations, candidates } = useApp();
+  const { jobs, getCandidatesForJob, addToast, resetData, getOrchestrations } = useApp();
 
-  const inboxCount = candidates.filter(c => {
-    if (c.interviewScore !== null && c.humanApproved === null) return true;
-    if (c.humanApproved === true && !c.publishedToATS) return true;
-    if (c.stage === 'entrevistaPendiente' && c.interviewLinkSentAt) {
-      const sentDays = Math.floor((Date.now() - new Date(c.interviewLinkSentAt)) / 86400000);
-      const expiresIn = c.interviewLinkExpiresAt
-        ? Math.ceil((new Date(c.interviewLinkExpiresAt) - Date.now()) / 86400000)
-        : null;
-      return (expiresIn !== null && expiresIn <= 2) || sentDays > 5;
-    }
-    return false;
-  }).length;
   const orchs = getOrchestrations();
   const activeJobs = jobs.filter(j => {
     if (j.status !== 'active') return false;
@@ -49,17 +37,13 @@ export default function Sidebar({ isOpen, onClose }) {
             <span>Dashboard</span>
           </NavLink>
 
-          <NavLink to="/inbox" data-tour="inbox-link" className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`} onClick={onClose}>
-            <Inbox size={18} />
-            <span>Bandeja de entrada</span>
-            {inboxCount > 0 && <span className="nav-badge">{inboxCount}</span>}
-          </NavLink>
-
           <NavLink to="/candidatos" className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`} onClick={onClose}>
             <Users size={18} />
             <span>Candidatos</span>
           </NavLink>
 
+          <div className="nav-section-divider" />
+          <div className="nav-section-label">OFERTAS ACTIVAS</div>
           <div className="nav-group">
             <NavLink
               to="/ofertas-activas"
@@ -86,6 +70,8 @@ export default function Sidebar({ isOpen, onClose }) {
             ))}
           </div>
 
+          <div className="nav-section-divider" />
+          <div className="nav-section-label">ENTREVISTAS</div>
           <div className="nav-group">
             <NavLink
               to="/entrevistas"
@@ -97,18 +83,11 @@ export default function Sidebar({ isOpen, onClose }) {
               <span>Entrevistas</span>
             </NavLink>
             <NavLink
-              to="/entrevistas/simulacion"
-              className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
-              onClick={onClose}
-            >
-              <span className="nav-sub-text">Simulación</span>
-            </NavLink>
-            <NavLink
               to="/entrevistas/plantillas"
               className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
               onClick={onClose}
             >
-              <span className="nav-sub-text">Plantillas y Ana</span>
+              <span className="nav-sub-text">Plantillas</span>
             </NavLink>
             <NavLink
               to="/entrevistas/mapeo"
@@ -122,7 +101,14 @@ export default function Sidebar({ isOpen, onClose }) {
               className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
               onClick={onClose}
             >
-              <span className="nav-sub-text">Bandeja de entrevistas</span>
+              <span className="nav-sub-text">Seguimiento</span>
+            </NavLink>
+            <NavLink
+              to="/entrevistas/simulacion"
+              className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
+              onClick={onClose}
+            >
+              <span className="nav-sub-text">Canales de entrevista</span>
             </NavLink>
           </div>
 

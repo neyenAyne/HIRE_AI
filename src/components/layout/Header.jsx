@@ -28,7 +28,7 @@ export default function Header({ onToggleSidebar }) {
         <span className="header-logo-mobile"><BrandMark /></span>
       </div>
       <div className="header-right">
-        <Link to="/inbox" className={`header-inbox ${location.pathname === '/inbox' ? 'header-inbox-active' : ''}`} aria-label="Bandeja de entrada">
+        <Link to="/inbox" data-tour="inbox-link" className={`header-inbox ${location.pathname === '/inbox' ? 'header-inbox-active' : ''}`} aria-label="Bandeja de entrada">
           <Inbox size={16} />
           <span>Bandeja de entrada</span>
           {inboxCount > 0 && <span className="header-inbox-badge">{inboxCount}</span>}
@@ -39,8 +39,7 @@ export default function Header({ onToggleSidebar }) {
           className="header-tour-btn"
           title="Ver tutorial"
           onClick={() => {
-            localStorage.removeItem('selekta_tour_done');
-            window.location.reload();
+            window.dispatchEvent(new CustomEvent('start-onboarding-tour'));
           }}
         >
           <HelpCircle size={16} />

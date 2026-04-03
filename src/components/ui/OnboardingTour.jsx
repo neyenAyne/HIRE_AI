@@ -20,12 +20,6 @@ const STEPS = [
     position: 'bottom',
   },
   {
-    selector: '.pipeline-flow-bar',
-    title: 'El pipeline de cada oferta',
-    desc: 'Dentro de cada oferta activa encontrarás el kanban: los candidatos avanzan de izquierda a derecha, desde que llegan hasta que se publican en Taleo.',
-    position: 'bottom',
-  },
-  {
     selector: '[data-tour="sim-button"]',
     title: 'Ana hace la entrevista por ti',
     desc: 'Ana es la entrevistadora IA de EULEN. Lanza una entrevista y devuelve un score y evaluación completa en minutos.',
@@ -39,12 +33,11 @@ export default function OnboardingTour({ onDone }) {
   const [targetRect, setTargetRect] = useState(null);
   const spotlightRef = useRef(null);
 
-  // Auto-start on first visit
+  // Start tour via custom event from header button
   useEffect(() => {
-    if (!localStorage.getItem('selekta_tour_done')) {
-      // Small delay to ensure DOM is ready
-      setTimeout(() => setActive(true), 800);
-    }
+    const handler = () => setActive(true);
+    window.addEventListener('start-onboarding-tour', handler);
+    return () => window.removeEventListener('start-onboarding-tour', handler);
   }, []);
 
   // Update spotlight position when step changes
