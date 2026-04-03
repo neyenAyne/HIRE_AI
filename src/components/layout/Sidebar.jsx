@@ -1,10 +1,23 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Briefcase, Plug, RotateCcw, MessageSquareQuote } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, Plug, RotateCcw, MessageSquareQuote, AlertTriangle, Inbox } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import BrandMark from './BrandMark';
 
 export default function Sidebar({ isOpen, onClose }) {
-  const { jobs, getCandidatesForJob, addToast, resetData, getOrchestrations } = useApp();
+  const { jobs, getCandidatesForJob, addToast, resetData, getOrchestrations, candidates } = useApp();
+
+  const inboxCount = candidates.filter(c => {
+    if (c.interviewScore !== null && c.humanApproved === null) return true;
+    if (c.humanApproved === true && !c.publishedToATS) return true;
+    if (c.stage === 'entrevistaPendiente' && c.interviewLinkSentAt) {
+      const sentDays = Math.floor((Date.now() - new Date(c.interviewLinkSentAt)) / 86400000);
+      const expiresIn = c.interviewLinkExpiresAt
+        ? Math.ceil((new Date(c.interviewLinkExpiresAt) - Date.now()) / 86400000)
+        : null;
+      return (expiresIn !== null && expiresIn <= 2) || sentDays > 5;
+    }
+    return false;
+  }).length;
   const orchs = getOrchestrations();
   const activeJobs = jobs.filter(j => {
     if (j.status !== 'active') return false;
@@ -36,6 +49,12 @@ export default function Sidebar({ isOpen, onClose }) {
             <span>Dashboard</span>
           </NavLink>
 
+          <NavLink to="/inbox" data-tour="inbox-link" className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`} onClick={onClose}>
+            <Inbox size={18} />
+            <span>Bandeja de entrada</span>
+            {inboxCount > 0 && <span className="nav-badge">{inboxCount}</span>}
+          </NavLink>
+
           <NavLink to="/candidatos" className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`} onClick={onClose}>
             <Users size={18} />
             <span>Candidatos</span>
@@ -55,6 +74,7 @@ export default function Sidebar({ isOpen, onClose }) {
               <NavLink
                 key={job.id}
                 to={`/oferta/${job.id}`}
+                title={job.title}
                 className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
                 onClick={onClose}
               >
@@ -77,11 +97,18 @@ export default function Sidebar({ isOpen, onClose }) {
               <span>Entrevistas</span>
             </NavLink>
             <NavLink
+              to="/entrevistas/simulacion"
+              className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
+              onClick={onClose}
+            >
+              <span className="nav-sub-text">Simulación</span>
+            </NavLink>
+            <NavLink
               to="/entrevistas/plantillas"
               className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
               onClick={onClose}
             >
-              <span className="nav-sub-text">Plantillas</span>
+              <span className="nav-sub-text">Plantillas y Ana</span>
             </NavLink>
             <NavLink
               to="/entrevistas/mapeo"
@@ -90,21 +117,28 @@ export default function Sidebar({ isOpen, onClose }) {
             >
               <span className="nav-sub-text">Mapeo y activación</span>
             </NavLink>
+            <NavLink
+              to="/entrevistas/bandeja"
+              className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
+              onClick={onClose}
+            >
+              <span className="nav-sub-text">Bandeja de entrevistas</span>
+            </NavLink>
           </div>
 
         </div>
 
         <div className="sidebar-nav-system">
           <div className="nav-section-divider" />
-          <button type="button" className="nav-reset" onClick={handleResetDemo}>
-            <RotateCcw size={16} />
-            <span>Restablecer demo</span>
-          </button>
           <div className="nav-section-label">Sistema</div>
           <NavLink to="/integraciones" className={({ isActive }) => `nav-item ${isActive ? 'nav-active' : ''}`} onClick={onClose}>
             <Plug size={18} />
             <span>Integraciones</span>
           </NavLink>
+          <button type="button" className="nav-reset-discrete" onClick={handleResetDemo}>
+            <AlertTriangle size={12} />
+            <span>Restablecer demo</span>
+          </button>
         </div>
       </nav>
 
@@ -157,26 +191,21 @@ export default function Sidebar({ isOpen, onClose }) {
         .sidebar-nav-system {
           flex-shrink: 0;
         }
-        .nav-reset {
+        .nav-reset-discrete {
           width: 100%;
           display: flex;
           align-items: center;
-          gap: 10px;
-          padding: 9px 12px;
-          margin-bottom: 8px;
-          border: 1px solid var(--border);
-          border-radius: var(--radius);
-          background: var(--bg);
-          color: var(--text-2);
-          font-size: 13px;
-          font-weight: 600;
+          gap: 6px;
+          padding: 6px 12px;
+          background: transparent;
+          border: none;
           cursor: pointer;
-          transition: all var(--transition);
+          font-size: 11px;
+          color: var(--text-3);
+          margin-top: 8px;
         }
-        .nav-reset:hover {
-          border-color: var(--border-strong);
-          color: var(--text-1);
-          background: var(--bg-page);
+        .nav-reset-discrete:hover {
+          color: var(--text-2);
         }
         .nav-item {
           display: flex;
