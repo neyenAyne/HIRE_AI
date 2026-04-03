@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import ToastContainer from '../ui/ToastContainer';
+import OnboardingTour from '../ui/OnboardingTour';
 
 export default function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -24,6 +25,7 @@ export default function AppShell() {
         </main>
       </div>
       <ToastContainer />
+      <OnboardingTour />
 
       <style>{`
         .app-shell {

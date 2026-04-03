@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, Inbox, ChevronDown } from 'lucide-react';
+import { Menu, Inbox, ChevronDown, HelpCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import BrandMark from './BrandMark';
 
@@ -33,6 +33,18 @@ export default function Header({ onToggleSidebar }) {
           <span>Bandeja de entrada</span>
           {inboxCount > 0 && <span className="header-inbox-badge">{inboxCount}</span>}
         </Link>
+
+        <button
+          type="button"
+          className="header-tour-btn"
+          title="Ver tutorial"
+          onClick={() => {
+            localStorage.removeItem('selekta_tour_done');
+            window.location.reload();
+          }}
+        >
+          <HelpCircle size={16} />
+        </button>
 
         <button type="button" className="header-user" aria-label="Usuario conectado">
           <span className="header-user-avatar">RR</span>
@@ -125,6 +137,23 @@ export default function Header({ onToggleSidebar }) {
           color: white;
           font-size: 11px;
           font-weight: 700;
+        }
+        .header-tour-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: var(--radius);
+          border: none;
+          background: transparent;
+          color: var(--text-3);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all var(--transition);
+        }
+        .header-tour-btn:hover {
+          background: var(--bg-page);
+          color: var(--text-2);
         }
         .header-user {
           display: inline-flex;
