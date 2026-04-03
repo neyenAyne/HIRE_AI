@@ -64,6 +64,21 @@ export default function KanbanBoard({
             scroll-snap-type: x mandatory;
           }
         }
+        .pipeline-flow-bar {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 7px 14px;
+          background: var(--bg-card);
+          border: 0.5px solid var(--border);
+          border-radius: var(--radius);
+          font-size: 11px;
+          color: var(--text-3);
+          flex-wrap: nowrap;
+        }
+        .pf-stage { white-space: nowrap; }
+        .pf-stage-active { color: var(--navy); font-weight: 500; }
+        .pf-arrow { color: var(--border-strong); font-size: 13px; flex-shrink: 0; }
       `}</style>
 
       <div className="kanban-root">
@@ -88,6 +103,27 @@ export default function KanbanBoard({
                 <div className="kanban-kpi-label">{KPI_LABELS[i]}</div>
               </div>
             );
+          })}
+        </div>
+
+        {/* Pipeline flow bar */}
+        <div className="pipeline-flow-bar" data-tour="pipeline-flow-bar">
+          {[
+            { key: 'nuevo', label: 'Recibidos' },
+            { key: 'filtradoIA', label: 'Preselección IA' },
+            { key: 'entrevistaPendiente', label: 'Pendientes' },
+            { key: 'entrevistado', label: 'Completadas' },
+            { key: 'publicado', label: 'En Taleo' },
+          ].flatMap((s, i, arr) => {
+            const count = (candidatesByStage[s.key] ?? []).length;
+            const isActive = count > 0;
+            const items = [
+              <span key={s.key} className={`pf-stage${isActive ? ' pf-stage-active' : ''}`}>{s.label}</span>
+            ];
+            if (i < arr.length - 1) {
+              items.push(<span key={`arrow-${i}`} className="pf-arrow">›</span>);
+            }
+            return items;
           })}
         </div>
 

@@ -417,7 +417,7 @@ export default function CandidateCard({
         .card-bar-fill {
           height: 100%;
           border-radius: 2px;
-          transition: width 500ms ease-out;
+          transition: width 600ms ease-out;
         }
         .card-score-num {
           font-size: 13px;

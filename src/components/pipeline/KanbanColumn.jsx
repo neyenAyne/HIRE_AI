@@ -100,6 +100,19 @@ export default function KanbanColumn({
           border-radius: var(--radius);
           margin: 4px 0;
         }
+        .column-hint {
+          display: flex;
+          align-items: flex-start;
+          gap: 5px;
+          margin: 0 10px 4px;
+          background: var(--blue-pale);
+          color: var(--blue);
+          border: 1px solid rgba(16,50,207,0.15);
+          border-radius: var(--radius);
+          padding: 6px 10px;
+          font-size: 11px;
+          line-height: 1.4;
+        }
         @media (max-width: 900px) {
           .kanban-column {
             flex: none !important;
@@ -123,10 +136,26 @@ export default function KanbanColumn({
           <div className="kanban-col-filter-btn">{filterButton}</div>
         )}
 
+        {/* Hint for nuevo column */}
+        {stage === 'nuevo' && candidates.length > 0 && (
+          <div className="column-hint">
+            <span style={{ fontSize: 12 }}>ⓘ</span>
+            Evalúa estos CVs automáticamente con el botón de arriba
+          </div>
+        )}
+
         {/* Cards */}
         <div className="kanban-cards">
           {candidates.length === 0 ? (
-            <div className="kanban-empty">Ningún candidato en esta etapa</div>
+            <div className="kanban-empty">
+              {{
+                nuevo: 'Sin candidatos nuevos · Se importarán con la próxima sync de Infojobs',
+                filtradoIA: 'Sin preseleccionados · Usa "Filtrar con IA" en Recibidos',
+                entrevistaPendiente: 'Sin invitaciones enviadas · Selecciona candidatos de Preselección IA',
+                entrevistado: 'Sin entrevistas completadas aún',
+                publicado: 'Ningún candidato publicado todavía',
+              }[stage] ?? 'Ningún candidato en esta etapa'}
+            </div>
           ) : (
             candidates.map((candidate) => (
               <CandidateCard
