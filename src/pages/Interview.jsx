@@ -1320,12 +1320,12 @@ export default function Interview() {
                       <span>preguntas configuradas</span>
                     </div>
                     <div className="interview-pre-item">
-                      <span className="interview-pre-num">~8 min</span>
+                      <span className="interview-pre-num">~{Math.ceil(questions.length * 1.5)} min</span>
                       <span>duración estimada</span>
                     </div>
                     <div className="interview-pre-item">
                       <span className="interview-pre-num">ES</span>
-                      <span>idioma español</span>
+                      <span>Español</span>
                     </div>
                   </div>
                   <div className="interview-pre-hint">
