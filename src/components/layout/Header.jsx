@@ -25,7 +25,7 @@ export default function Header({ onToggleSidebar }) {
         <button className="hamburger-btn" onClick={onToggleSidebar} aria-label="Abrir menú">
           <Menu size={20} />
         </button>
-        <BrandMark />
+        <span className="header-logo-mobile"><BrandMark /></span>
       </div>
       <div className="header-right">
         <Link to="/inbox" className={`header-inbox ${location.pathname === '/inbox' ? 'header-inbox-active' : ''}`} aria-label="Bandeja de entrada">
@@ -94,6 +94,15 @@ export default function Header({ onToggleSidebar }) {
         @media (max-width: 1023px) {
           .hamburger-btn {
             display: flex;
+          }
+        }
+        .header-logo-mobile {
+          display: none;
+        }
+        @media (max-width: 1023px) {
+          .header-logo-mobile {
+            display: flex;
+            align-items: center;
           }
         }
         .header-right {
