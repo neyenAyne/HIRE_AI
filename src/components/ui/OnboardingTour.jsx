@@ -4,7 +4,7 @@ const STEPS = [
   {
     selector: '.sidebar-nav',
     title: 'Tu panel de navegación',
-    desc: 'Aquí accedes a todas las secciones: ofertas activas, candidatos y la bandeja de entrada con las acciones del día.',
+    desc: 'Aquí accedes a todas las secciones: ofertas activas, candidatos y entrevistas. La bandeja de entrada está en la parte superior derecha.',
     position: 'right',
   },
   {
@@ -35,7 +35,7 @@ export default function OnboardingTour({ onDone }) {
 
   // Start tour via custom event from header button
   useEffect(() => {
-    const handler = () => setActive(true);
+    const handler = () => { setStep(0); setActive(true); };
     window.addEventListener('start-onboarding-tour', handler);
     return () => window.removeEventListener('start-onboarding-tour', handler);
   }, []);
