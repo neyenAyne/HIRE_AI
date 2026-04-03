@@ -153,9 +153,13 @@ function StageFiltradoIA({ candidate, onOpenDrawer, onSendToInterview, isFilteri
 }
 
 function StageEntrevistaPendiente({ candidate, updateCandidate, addToast }) {
-  const sentDate = candidate.interviewLinkSentAt
+  const linkDate = candidate.interviewLinkSentAt
     ? new Date(candidate.interviewLinkSentAt)
     : null;
+  const reminderDate = candidate.lastReminderSentAt
+    ? new Date(candidate.lastReminderSentAt)
+    : null;
+  const sentDate = reminderDate || linkDate;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -164,12 +168,16 @@ function StageEntrevistaPendiente({ candidate, updateCandidate, addToast }) {
   let sentLabel = null;
   let sentToday = false;
 
+  if (linkDate) {
+    const d = new Date(linkDate);
+    d.setHours(0, 0, 0, 0);
+    dayCount = Math.floor((today - d) / 86400000);
+    sentLabel = linkDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  }
   if (sentDate) {
     const d = new Date(sentDate);
     d.setHours(0, 0, 0, 0);
-    dayCount = Math.floor((today - d) / 86400000);
-    sentLabel = sentDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-    sentToday = dayCount === 0;
+    sentToday = Math.floor((today - d) / 86400000) === 0;
   }
 
   return (
