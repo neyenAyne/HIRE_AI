@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Download, Grip, MapPin, Search, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Download, Globe, Grip, MapPin, Search, Sparkles, Target, X, Zap } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useClaude } from '../../hooks/useClaude';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -478,6 +478,8 @@ export default function InterviewMapping() {
   const [loadingKey, setLoadingKey] = useState('');
   const [isActivating, setIsActivating] = useState(false);
   const [mismatchState, setMismatchState] = useState(null);
+  const [pendingOffer, setPendingOffer] = useState(null);
+  const [pendingTemplate, setPendingTemplate] = useState(null);
 
   useEffect(() => {
     if (!importedOffers.find(offer => offer.id === selectedId)) {
@@ -567,11 +569,26 @@ export default function InterviewMapping() {
   }
 
   function openActivation(offerId, templateJobId) {
-    assignTemplateToOrchestration(offerId, templateJobId);
-    setSelectedId(offerId);
-    setDropTemplateId(templateJobId);
+    const offer = importedOffers.find(o => o.id === offerId);
+    const template = templateJobs.find(t => t.id === templateJobId);
+    setPendingOffer(offer);
+    setPendingTemplate(template);
+  }
+
+  function handleConfirmActivation() {
+    if (!pendingOffer || !pendingTemplate) return;
+    assignTemplateToOrchestration(pendingOffer.id, pendingTemplate.id);
+    setSelectedId(pendingOffer.id);
+    setDropTemplateId(pendingTemplate.id);
     setDrawerOpen(true);
-    addToast('Oferta vinculada. Completa la activación en el panel lateral.', 'success');
+    setPendingOffer(null);
+    setPendingTemplate(null);
+    addToast('✓ Entrevista activada — Ana lista para ' + pendingOffer.externalTitle, 'success');
+  }
+
+  function closeActivation() {
+    setPendingOffer(null);
+    setPendingTemplate(null);
   }
 
   function handleDrop(templateJobId) {
@@ -879,6 +896,100 @@ export default function InterviewMapping() {
             setDropTemplateId(null);
           }}
         />
+      )}
+
+      {pendingOffer && pendingTemplate && (
+        <div className="activation-modal-backdrop" onClick={closeActivation}>
+          <div className="activation-modal" onClick={e => e.stopPropagation()}>
+            <div className="activation-modal-header">
+              <div>
+                <span className="activation-badge-cruce">
+                  <CheckCircle2 size={13} />
+                  Cruce detectado
+                </span>
+                <h2>Activar proceso de entrevista</h2>
+              </div>
+              <button className="btn-icon" onClick={closeActivation}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="activation-modal-body">
+              <div className="activation-columns">
+                <div className="activation-col">
+                  <span className="activation-col-label">OFERTA</span>
+                  <div className="activation-col-name">{pendingOffer.externalTitle}</div>
+                  <div className="activation-col-meta">
+                    {pendingOffer.company || pendingOffer.source} · {pendingOffer.location || pendingOffer.city || 'España'}
+                  </div>
+                  <div className="activation-col-tags">
+                    {(pendingOffer.tags || []).map(t => (
+                      <span key={t} className="chip">{t}</span>
+                    ))}
+                  </div>
+                  <div className="activation-col-sync">
+                    Sync {formatDateTime(pendingOffer.lastSyncAt)}
+                  </div>
+                </div>
+
+                <div className="activation-arrow">
+                  <ChevronRight size={24} />
+                </div>
+
+                <div className="activation-col">
+                  <span className="activation-col-label">PLANTILLA</span>
+                  <div className="activation-col-name activation-col-name--blue">
+                    {pendingTemplate.title}
+                  </div>
+                  <div className="activation-col-desc">
+                    {pendingTemplate.description || 'Plantilla de entrevista configurada'}
+                  </div>
+                  <div className="activation-col-stats">
+                    {pendingTemplate.questionCount || pendingTemplate.questions?.length || 5} preguntas ·{' '}
+                    {pendingTemplate.skillCount || pendingTemplate.skills?.length || 5} skills · Español
+                  </div>
+                  <span className="chip chip--blue">Reutilizable</span>
+                </div>
+              </div>
+
+              <div className="activation-metrics">
+                <div className="activation-metric">
+                  <Target size={15} />
+                  <span>Límite: {pendingOffer.interviewBudgetMax || 10} entrevistas</span>
+                </div>
+                <div className="activation-metric">
+                  <Clock size={15} />
+                  <span>Caducidad enlace: {pendingOffer.linkExpiryDays || 5} días</span>
+                </div>
+                <div className="activation-metric">
+                  <Globe size={15} />
+                  <span>Idioma: Español España</span>
+                </div>
+              </div>
+
+              {pendingOffer.mappingStatus === 'suggested' && (
+                <div className="activation-banner-amber">
+                  ⚡ Plantilla sugerida por IA — revisa el cruce antes de activar
+                </div>
+              )}
+            </div>
+
+            <div className="activation-modal-footer">
+              <div className="activation-footer-hint">
+                Podrás pausar o ampliar el límite desde Seguimiento
+              </div>
+              <div className="activation-footer-buttons">
+                <button className="btn btn-ghost" onClick={closeActivation}>
+                  Cancelar
+                </button>
+                <button className="btn btn-primary" onClick={handleConfirmActivation}>
+                  <Zap size={15} />
+                  Activar y lanzar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {mismatchState && (
