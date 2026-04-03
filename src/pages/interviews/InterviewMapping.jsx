@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Download, Globe, Grip, MapPin, Search, Sparkles, Target, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Download, Globe, Grip, MapPin, Search, Target, X, Zap } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { useClaude } from '../../hooks/useClaude';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 function formatDateTime(dateString) {
@@ -162,7 +161,7 @@ function InstructionBanner({ stacked = false }) {
         <div>
           <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-1)' }}>Arrastra y suelta para asignar</div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-            Lleva una oferta importada a una plantilla base. Si el cruce no parece correcto, te pediremos confirmación antes de abrir la activación.
+            Lleva una oferta importada a una plantilla base. Si el cruce no parece correcto, te pediremos confirmación antes de activar.
           </div>
         </div>
       </div>
@@ -203,183 +202,6 @@ function InstructionBanner({ stacked = false }) {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function AiButton({ loading, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={loading}
-      className="btn btn-ghost btn-sm"
-      style={{ color: 'var(--blue)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-    >
-      <Sparkles size={13} />
-      {loading ? 'Generando…' : 'Generar'}
-    </button>
-  );
-}
-
-function ActivationDrawer({
-  offer,
-  template,
-  draft,
-  setDraft,
-  loadingKey,
-  isLoading,
-  onGenerate,
-  onBudgetSelect,
-  validationNotes,
-  setValidationNotes,
-  onSaveDraft,
-  onActivate,
-  onClose,
-  isActivating,
-}) {
-  if (!offer) return null;
-
-  const templateLabel = template
-    ? template.title
-    : 'Sin plantilla';
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 410, pointerEvents: 'none' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(14, 23, 38, 0.18)', pointerEvents: 'auto' }} />
-      <aside
-        style={{
-          position: 'absolute',
-          right: 0,
-          top: 0,
-          height: '100%',
-          width: 'min(520px, 100vw)',
-          background: 'var(--bg-card)',
-          borderLeft: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-lg)',
-          display: 'flex',
-          flexDirection: 'column',
-          pointerEvents: 'auto',
-        }}
-      >
-        <div style={{ padding: '22px 22px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: 14 }}>
-          <div>
-            <div style={{ fontSize: 21, fontWeight: 700, color: 'var(--navy)' }}>Activación de oferta</div>
-            <div style={{ fontSize: 13, color: 'var(--text-3)', marginTop: 4 }}>
-              Completa los ajustes finales antes de publicar esta oferta en Selekta IA.
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm" aria-label="Cerrar activación">
-            <X size={16} />
-          </button>
-        </div>
-
-        <div style={{ padding: 22, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16, background: 'var(--bg-page)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 10, alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Oferta importada</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-1)', marginTop: 4 }}>{offer.externalTitle}</div>
-              </div>
-              <ArrowRight size={15} color="var(--text-3)" />
-              <div>
-                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Plantilla base</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-1)', marginTop: 4 }}>{templateLabel}</div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gap: 14 }}>
-            <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>Título interno</label>
-              <input
-                value={draft.internalTitle}
-                onChange={(e) => setDraft(prev => ({ ...prev, internalTitle: e.target.value }))}
-                style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: 13 }}
-              />
-            </div>
-
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-2)' }}>Resumen del puesto</label>
-                <AiButton loading={isLoading && loadingKey === 'summary'} onClick={() => onGenerate('summary')} />
-              </div>
-              <textarea
-                rows={3}
-                value={draft.summary}
-                onChange={(e) => setDraft(prev => ({ ...prev, summary: e.target.value }))}
-                style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: 13, lineHeight: 1.5, resize: 'vertical' }}
-              />
-            </div>
-
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-2)' }}>Notas para Ana</label>
-                <AiButton loading={isLoading && loadingKey === 'anaNotes'} onClick={() => onGenerate('anaNotes')} />
-              </div>
-              <textarea
-                rows={3}
-                value={draft.anaNotes}
-                onChange={(e) => setDraft(prev => ({ ...prev, anaNotes: e.target.value }))}
-                style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: 13, lineHeight: 1.5, resize: 'vertical' }}
-              />
-            </div>
-
-            <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 14, background: 'var(--bg-page)' }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 8 }}>Límite de entrevistas IA</div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {[5, 10, 15, 20].map(value => (
-                  <button
-                    key={value}
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => onBudgetSelect(value)}
-                    style={{
-                      borderColor: offer.interviewBudgetMax === value ? 'var(--blue)' : 'var(--border)',
-                      background: offer.interviewBudgetMax === value ? 'var(--blue-subtle)' : 'transparent',
-                      color: offer.interviewBudgetMax === value ? 'var(--blue)' : 'var(--text-2)',
-                    }}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
-              <div style={{ marginTop: 8, fontSize: 11, color: 'var(--text-3)' }}>
-                Cuando se alcance este límite, la oferta dejará de enviar nuevas entrevistas hasta ampliarlo o reactivarlo.
-              </div>
-            </div>
-
-            <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 14 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 8 }}>Resumen de activación</div>
-              <div style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
-                <div><strong>Plantilla:</strong> {templateLabel}</div>
-                <div><strong>Guía:</strong> Plantilla aplicada</div>
-                <div><strong>Límite:</strong> {offer.interviewBudgetMax} entrevistas</div>
-                <div><strong>Visible en Ofertas activas:</strong> sí, tras activar</div>
-              </div>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>Notas de validación RRHH</label>
-              <textarea
-                rows={3}
-                value={validationNotes}
-                onChange={(e) => setValidationNotes(e.target.value)}
-                style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: 13, lineHeight: 1.5, resize: 'vertical' }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div style={{ padding: 22, borderTop: '1px solid var(--border)', display: 'flex', gap: 10 }}>
-          <button type="button" className="btn btn-ghost" onClick={onSaveDraft}>
-            Guardar borrador
-          </button>
-          <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={onActivate} disabled={isActivating}>
-            {isActivating ? 'Activando…' : 'Activar oferta'}
-          </button>
-        </div>
-      </aside>
     </div>
   );
 }
@@ -453,12 +275,10 @@ export default function InterviewMapping() {
     getTemplateJobs,
     assignTemplateToOrchestration,
     saveOrchestrationDraft,
-    updateOrchestration,
     activateOrchestration,
     addToast,
     importInterviewOffers,
   } = useApp();
-  const { call, isLoading } = useClaude();
   const isTablet = useMediaQuery('(max-width: 1180px)');
   const isMobile = useMediaQuery('(max-width: 860px)');
 
@@ -472,11 +292,6 @@ export default function InterviewMapping() {
   const [dropTemplateId, setDropTemplateId] = useState(null);
   const [offerSearch, setOfferSearch] = useState('');
   const [templateSearch, setTemplateSearch] = useState('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [draft, setDraft] = useState({ internalTitle: '', summary: '', anaNotes: '' });
-  const [validationNotes, setValidationNotes] = useState('');
-  const [loadingKey, setLoadingKey] = useState('');
-  const [isActivating, setIsActivating] = useState(false);
   const [mismatchState, setMismatchState] = useState(null);
   const [pendingOffer, setPendingOffer] = useState(null);
   const [pendingTemplate, setPendingTemplate] = useState(null);
@@ -488,9 +303,6 @@ export default function InterviewMapping() {
   }, [importedOffers, selectedId]);
 
   const selectedOffer = importedOffers.find(offer => offer.id === selectedId) || null;
-  const selectedTemplate = selectedOffer
-    ? templateJobs.find(job => job.id === selectedOffer.mappedTemplateJobId)
-    : null;
   const filteredOffers = useMemo(() => {
     const query = normalizeText(offerSearch);
     if (!query) return importedOffers;
@@ -505,20 +317,6 @@ export default function InterviewMapping() {
       normalizeText(`${job.title} ${job.description}`).includes(query)
     );
   }, [templateJobs, templateSearch]);
-
-  useEffect(() => {
-    if (!selectedOffer) {
-      setDraft({ internalTitle: '', summary: '', anaNotes: '' });
-      setValidationNotes('');
-      return;
-    }
-    setDraft({
-      internalTitle: selectedOffer.activationDraft?.internalTitle || selectedOffer.externalTitle,
-      summary: selectedOffer.activationDraft?.summary || selectedOffer.description,
-      anaNotes: selectedOffer.activationDraft?.anaNotes || '',
-    });
-    setValidationNotes(selectedOffer.notes || '');
-  }, [selectedOffer]);
 
   const importedCount = importedOffers.length;
   const pendingCount = importedOffers.filter(offer => !offer.mappedTemplateJobId).length;
@@ -539,35 +337,6 @@ export default function InterviewMapping() {
     return offerFamily !== templateFamily;
   }
 
-  async function generateField(field) {
-    if (!selectedOffer) return;
-    setLoadingKey(field);
-    try {
-      const system = field === 'summary'
-        ? 'Devuelve solo JSON válido sin markdown con la forma {"summary":"string"}. En español de España, máximo 180 caracteres, orientado a ficha interna de RRHH.'
-        : 'Devuelve solo JSON válido sin markdown con la forma {"anaNotes":"string"}. En español de España, máximo 220 caracteres, orientado a notas operativas para Ana.';
-      const response = await call({
-        system,
-        messages: [
-          {
-            role: 'user',
-            content: `Oferta: ${selectedOffer.externalTitle}\nDescripción: ${selectedOffer.description}\nRequisitos: ${selectedOffer.requirements.join(', ')}`,
-          },
-        ],
-        maxTokens: 220,
-      });
-      const parsed = parseClaudeJson(response);
-      if (field === 'summary' && parsed?.summary) {
-        setDraft(prev => ({ ...prev, summary: parsed.summary }));
-      }
-      if (field === 'anaNotes' && parsed?.anaNotes) {
-        setDraft(prev => ({ ...prev, anaNotes: parsed.anaNotes }));
-      }
-    } finally {
-      setLoadingKey('');
-    }
-  }
-
   function openActivation(offerId, templateJobId) {
     const offer = importedOffers.find(o => o.id === offerId);
     const template = templateJobs.find(t => t.id === templateJobId);
@@ -578,12 +347,16 @@ export default function InterviewMapping() {
   function handleConfirmActivation() {
     if (!pendingOffer || !pendingTemplate) return;
     assignTemplateToOrchestration(pendingOffer.id, pendingTemplate.id);
-    setSelectedId(pendingOffer.id);
-    setDropTemplateId(pendingTemplate.id);
-    setDrawerOpen(true);
+    saveOrchestrationDraft(pendingOffer.id, {
+      internalTitle: pendingOffer.externalTitle,
+      summary: pendingOffer.description || '',
+      anaNotes: '',
+    });
+    activateOrchestration(pendingOffer.id, 'Equipo RRHH');
+    const title = pendingOffer.externalTitle;
     setPendingOffer(null);
     setPendingTemplate(null);
-    addToast('✓ Entrevista activada — Ana lista para ' + pendingOffer.externalTitle, 'success');
+    addToast('✓ Entrevista activada — Ana lista para ' + title, 'success');
   }
 
   function closeActivation() {
@@ -615,47 +388,7 @@ export default function InterviewMapping() {
     openActivation(selectedOffer.id, templateJobId);
   }
 
-  function handleBudgetSelect(value) {
-    if (!selectedOffer) return;
-    updateOrchestration(selectedOffer.id, {
-      interviewBudgetMax: value,
-      mappingStatus: selectedOffer.mappedTemplateJobId && draft.internalTitle.trim()
-        ? 'draft_ready'
-        : selectedOffer.mappingStatus,
-    });
-    saveOrchestrationDraft(selectedOffer.id, draft);
-  }
 
-  function handleSaveDraft() {
-    if (!selectedOffer) return;
-    saveOrchestrationDraft(selectedOffer.id, draft);
-    updateOrchestration(selectedOffer.id, { notes: validationNotes });
-    addToast('Borrador guardado.', 'success');
-  }
-
-  function handleActivate() {
-    if (!selectedOffer?.mappedTemplateJobId) {
-      addToast('Asigna una plantilla base antes de activar la oferta.', 'error');
-      return;
-    }
-    if (!draft.internalTitle.trim()) {
-      addToast('El título interno es obligatorio para activar la oferta.', 'error');
-      return;
-    }
-    if (!selectedOffer.interviewBudgetMax) {
-      addToast('Selecciona un límite de entrevistas antes de activar la oferta.', 'error');
-      return;
-    }
-    if (isActivating) return;
-    setIsActivating(true);
-    saveOrchestrationDraft(selectedOffer.id, draft);
-    updateOrchestration(selectedOffer.id, { notes: validationNotes });
-    activateOrchestration(selectedOffer.id, 'Equipo RRHH');
-    setDrawerOpen(false);
-    setDropTemplateId(null);
-    addToast('Oferta activada. Ya aparece en Ofertas activas.', 'success');
-    setTimeout(() => setIsActivating(false), 250);
-  }
 
   return (
     <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -674,7 +407,7 @@ export default function InterviewMapping() {
         <div>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: 'var(--navy)' }}>Mapeo y activación</h1>
           <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-3)' }}>
-            Arrastra una oferta importada sobre una plantilla base y termina la activación en el panel lateral.
+            Arrastra una oferta importada sobre una plantilla base y confirma la activación en el modal.
           </p>
         </div>
         <span className="badge" style={{ background: 'var(--bg-page)', color: 'var(--text-2)', border: '1px solid var(--border)' }}>
@@ -785,7 +518,7 @@ export default function InterviewMapping() {
             <div>
               <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-1)' }}>Plantillas base</h2>
               <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-3)' }}>
-                Suelta una oferta aquí para relacionarla y abrir la activación.
+                Suelta una oferta aquí para relacionarla y confirmar la activación.
               </p>
             </div>
             <Link to="/entrevistas/plantillas" className="btn btn-ghost btn-sm">
@@ -875,28 +608,6 @@ export default function InterviewMapping() {
           </div>
         </section>
       </div>
-
-      {drawerOpen && selectedOffer && (
-        <ActivationDrawer
-          offer={selectedOffer}
-          template={selectedTemplate}
-          draft={draft}
-          setDraft={setDraft}
-          loadingKey={loadingKey}
-          isLoading={isLoading}
-          onGenerate={generateField}
-          onBudgetSelect={handleBudgetSelect}
-          validationNotes={validationNotes}
-          setValidationNotes={setValidationNotes}
-          onSaveDraft={handleSaveDraft}
-          onActivate={handleActivate}
-          isActivating={isActivating}
-          onClose={() => {
-            setDrawerOpen(false);
-            setDropTemplateId(null);
-          }}
-        />
-      )}
 
       {pendingOffer && pendingTemplate && (
         <div className="activation-modal-backdrop" onClick={closeActivation}>
