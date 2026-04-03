@@ -17,6 +17,9 @@ export default function Inbox() {
   const { candidates, jobs, updateCandidate, moveCandidateStage, addToast } = useApp();
   const [actioned, setActioned] = useState(new Set());
   const [taleoConfirmCandidate, setTaleoConfirmCandidate] = useState(null);
+  const [bannerDismissed, setBannerDismissed] = useState(
+    () => localStorage.getItem('selekta_inbox_banner_dismissed') === 'true'
+  );
 
   const jobMap = useMemo(() => Object.fromEntries(jobs.map(j => [j.id, j])), [jobs]);
 
@@ -28,12 +31,18 @@ export default function Inbox() {
 
       // Type C: approved but not published
       if (c.humanApproved === true && !c.publishedToATS) {
+        const approvedDays = c.humanApprovedAt
+          ? Math.floor((Date.now() - new Date(c.humanApprovedAt)) / 86400000)
+          : 0;
         list.push({
           type: 'C',
           candidate: c,
           priority: 3,
           daysAgo: 0,
-          reason: 'Aprobado para avanzar, pendiente de envío a Taleo',
+          approvedDays,
+          reason: c.humanApprovedAt
+            ? `Aprobado hace ${approvedDays} días · Pendiente de publicar en Taleo`
+            : 'Aprobado · Pendiente de publicar en Taleo',
           urgency: 'normal',
         });
         return;
@@ -50,10 +59,10 @@ export default function Inbox() {
           priority: 1,
           daysAgo: days,
           reason: days >= 3
-            ? `Lleva ${days} días esperando tu decisión`
+            ? `Entrevista completada hace ${days} día${days > 1 ? 's' : ''} · Sin revisión`
             : days === 0
-              ? 'Entrevista completada hoy'
-              : `Entrevista completada hace ${days} día${days > 1 ? 's' : ''}`,
+              ? 'Entrevista completada hoy · Pendiente de revisión'
+              : `Entrevista completada hace ${days} día${days > 1 ? 's' : ''} · Pendiente de revisión`,
           urgency: days >= 3 ? 'high' : 'normal',
         });
         return;
@@ -90,6 +99,15 @@ export default function Inbox() {
     });
   }, [candidates, actioned]);
 
+  const urgentItems = items.filter(item =>
+    (item.type === 'A' && item.daysAgo > 2 && item.candidate.humanApproved === null) ||
+    (item.type === 'B' && item.urgency === 'high')
+  );
+  const pendingItems = items.filter(item =>
+    !urgentItems.includes(item) && item.type !== 'C'
+  );
+  const readyItems = items.filter(item => item.type === 'C');
+
   function handleApprove(c) {
     updateCandidate(c.id, {
       humanApproved: true,
@@ -111,23 +129,105 @@ export default function Inbox() {
     addToast(`Invitación reenviada a ${c.name.split(' ')[0]}`, 'info');
   }
 
+  function renderItem(item) {
+    const { candidate: c, type, reason } = item;
+    const job = jobMap[c.jobId];
+    const rec = REC_LABELS[c.interviewRecommendation];
+    const initials = getInitials(c.name);
+
+    return (
+      <div
+        key={c.id}
+        className={`inbox-item${item.urgency === 'high' ? ' inbox-item--urgent' : ''}`}
+        style={{ borderLeftColor: ACCENT[type] }}
+      >
+        <div className="inbox-avatar">{initials}</div>
+
+        <div className="inbox-info">
+          <div className="inbox-name">
+            <Link to={`/candidato/${c.id}`} className="inbox-name-link">{c.name}</Link>
+          </div>
+          <div className="inbox-meta">{job?.title ?? c.jobId} · {c.city}</div>
+          <div className={`inbox-reason${type === 'C' ? ' inbox-reason--approved' : ''}`}>{reason}</div>
+        </div>
+
+        <div className="inbox-actions">
+          {type === 'A' && (
+            <>
+              <div className="inbox-score-wrap">
+                <ScoreRing score={c.interviewScore} size={52} strokeWidth={4} />
+                {rec && (
+                  <span className="inbox-rec-badge" style={{ color: rec.color, background: rec.bg }}>
+                    {rec.label}
+                  </span>
+                )}
+              </div>
+              <div className="inbox-btns">
+                {c.humanApproved === null ? (
+                  <>
+                    <button className="btn inbox-btn-approve" onClick={() => handleApprove(c)}>
+                      Aprobar
+                    </button>
+                    <button className="btn inbox-btn-discard" onClick={() => handleDiscard(c)}>
+                      No continuar
+                    </button>
+                  </>
+                ) : c.humanApproved === true ? (
+                  <span className="inbox-decided inbox-decided--approved">✓ Aprobado</span>
+                ) : (
+                  <span className="inbox-decided inbox-decided--discarded">No continúa</span>
+                )}
+              </div>
+            </>
+          )}
+
+          {type === 'B' && (
+            <button className="btn btn-ghost btn-sm" onClick={() => handleRemind(c)}>
+              Reenviar invitación
+            </button>
+          )}
+
+          {type === 'C' && (
+            <button className="btn btn-primary btn-sm" onClick={() => setTaleoConfirmCandidate(c)}>
+              Enviar candidatura a Taleo
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const allEmpty = urgentItems.length === 0 && pendingItems.length === 0 && readyItems.length === 0;
+
   return (
     <div className="inbox-page">
       <div className="inbox-header">
         <h1 className="inbox-title">Asistente de selección</h1>
         <p className="inbox-sub">
-          {items.length === 0
+          {allEmpty
             ? 'La IA no detecta acciones urgentes en este momento.'
             : `La IA ha priorizado ${items.length} ${items.length === 1 ? 'acción' : 'acciones'} para ti`}
         </p>
       </div>
 
-      <div className="inbox-ai-banner">
-        <span className="inbox-ai-icon">✦</span>
-        <span>La IA analiza fechas límite, scores y el estado de cada oferta para ordenar lo que necesita tu atención primero.</span>
-      </div>
+      {!bannerDismissed && (
+        <div className="inbox-ai-banner">
+          <span className="inbox-ai-icon">✦</span>
+          <span>La IA analiza fechas límite, scores y el estado de cada oferta para ordenar lo que necesita tu atención primero.</span>
+          <button
+            className="inbox-banner-close"
+            onClick={() => {
+              setBannerDismissed(true);
+              localStorage.setItem('selekta_inbox_banner_dismissed', 'true');
+            }}
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
-      {items.length === 0 ? (
+      {allEmpty ? (
         <div className="inbox-empty">
           <CheckCircle size={40} style={{ color: 'var(--green)', marginBottom: 12 }} />
           <p className="inbox-empty-title">Todo al día</p>
@@ -135,73 +235,24 @@ export default function Inbox() {
         </div>
       ) : (
         <div className="inbox-list">
-          {items.map(item => {
-            const { candidate: c, type, reason } = item;
-            const job = jobMap[c.jobId];
-            const rec = REC_LABELS[c.interviewRecommendation];
-            const initials = getInitials(c.name);
-
-            return (
-              <div
-                key={c.id}
-                className={`inbox-item${item.urgency === 'high' ? ' inbox-item--urgent' : ''}`}
-                style={{ borderLeftColor: ACCENT[type] }}
-              >
-                <div className="inbox-avatar">{initials}</div>
-
-                <div className="inbox-info">
-                  <div className="inbox-name">
-                    <Link to={`/candidato/${c.id}`} className="inbox-name-link">{c.name}</Link>
-                  </div>
-                  <div className="inbox-meta">{job?.title ?? c.jobId} · {c.city}</div>
-                  <div className="inbox-reason">{reason}</div>
-                </div>
-
-                <div className="inbox-actions">
-                  {type === 'A' && (
-                    <>
-                      <div className="inbox-score-wrap">
-                        <ScoreRing score={c.interviewScore} size={52} strokeWidth={4} />
-                        {rec && (
-                          <span className="inbox-rec-badge" style={{ color: rec.color, background: rec.bg }}>
-                            {rec.label}
-                          </span>
-                        )}
-                      </div>
-                      <div className="inbox-btns">
-                        {c.humanApproved === null ? (
-                          <>
-                            <button className="btn inbox-btn-approve" onClick={() => handleApprove(c)}>
-                              Aprobar
-                            </button>
-                            <button className="btn inbox-btn-discard" onClick={() => handleDiscard(c)}>
-                              No continuar
-                            </button>
-                          </>
-                        ) : c.humanApproved === true ? (
-                          <span className="inbox-decided inbox-decided--approved">✓ Aprobado</span>
-                        ) : (
-                          <span className="inbox-decided inbox-decided--discarded">No continúa</span>
-                        )}
-                      </div>
-                    </>
-                  )}
-
-                  {type === 'B' && (
-                    <button className="btn btn-ghost btn-sm" onClick={() => handleRemind(c)}>
-      Reenviar invitación
-                    </button>
-                  )}
-
-                  {type === 'C' && (
-                    <button className="btn btn-primary btn-sm" onClick={() => setTaleoConfirmCandidate(c)}>
-                      Enviar candidatura a Taleo
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {urgentItems.length > 0 && (
+            <>
+              <div className="inbox-group-header">Urgente · {urgentItems.length}</div>
+              {urgentItems.map(item => renderItem(item))}
+            </>
+          )}
+          {pendingItems.length > 0 && (
+            <>
+              <div className="inbox-group-header">Pendiente de revisión · {pendingItems.length}</div>
+              {pendingItems.map(item => renderItem(item))}
+            </>
+          )}
+          {readyItems.length > 0 && (
+            <>
+              <div className="inbox-group-header">Listos para publicar en Taleo · {readyItems.length}</div>
+              {readyItems.map(item => renderItem(item))}
+            </>
+          )}
         </div>
       )}
 
@@ -249,7 +300,7 @@ export default function Inbox() {
 
         .inbox-ai-banner {
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           gap: 8px;
           background: var(--blue-pale);
           border: 1px solid var(--blue-pale);
@@ -259,7 +310,30 @@ export default function Inbox() {
           color: var(--navy);
           line-height: 1.5;
         }
-        .inbox-ai-icon { color: var(--blue); font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+        .inbox-ai-icon { color: var(--blue); font-size: 14px; flex-shrink: 0; }
+        .inbox-banner-close {
+          margin-left: auto;
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          color: var(--text-3);
+          font-size: 14px;
+          padding: 2px 4px;
+          flex-shrink: 0;
+        }
+        .inbox-banner-close:hover { color: var(--text-1); }
+
+        .inbox-group-header {
+          font-size: 11px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          color: var(--text-3);
+          padding: 4px 0 4px;
+          margin-top: 4px;
+          border-bottom: 1px solid var(--border);
+          margin-bottom: 4px;
+        }
 
         .inbox-list { display: flex; flex-direction: column; gap: 10px; }
 
@@ -289,6 +363,7 @@ export default function Inbox() {
         .inbox-name-link:hover { color: var(--blue); }
         .inbox-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
         .inbox-reason { font-size: 12px; color: var(--blue); font-weight: 500; margin-top: 3px; }
+        .inbox-reason--approved { color: var(--green); font-weight: 400; }
 
         .inbox-actions {
           display: flex;
