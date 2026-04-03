@@ -70,9 +70,8 @@ export default function KanbanColumn({
           color: var(--text-1);
         }
         .kanban-col-subtitle {
-          font-size: 10px;
-          color: var(--text-3);
-          margin-top: 2px;
+          font-size: 11px;
+          color: var(--text-2);
           display: block;
           line-height: 1.3;
         }
@@ -116,7 +115,6 @@ export default function KanbanColumn({
 
         {/* Header */}
         <div className="kanban-col-header">
-          <span className="kanban-col-title">{label}</span>
           <span className="kanban-col-subtitle">{STAGE_SUBTITLES[stage]}</span>
         </div>
 
