@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Chart, registerables } from 'chart.js';
-import { FileSearch, SendHorizonal, Hourglass, ClipboardCheck, CheckSquare } from 'lucide-react';
+import { FileSearch, SendHorizonal, Hourglass, ClipboardCheck, CheckSquare, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { STAGES, STAGE_ORDER, FUNNEL_STAGE_LABELS } from '../utils/constants';
 
@@ -168,6 +169,7 @@ function DonutChart({ hire, second, discard, noInterview, entrevistaCount }) {
 // ---------------------------------------------------------------------------
 export default function Dashboard() {
   const { candidates } = useApp();
+  const navigate = useNavigate();
 
   // Operational KPIs — what does RRHH need to do today?
   const cvsPorEvaluar = candidates.filter(c => c.stage === 'nuevo' && c.aiScore === null).length;
@@ -187,12 +189,17 @@ export default function Dashboard() {
   const stageCounts = STAGE_ORDER.map(stage => candidates.filter(c => c.stage === stage).length);
   const stageLabels = STAGE_ORDER.map(stage => FUNNEL_STAGE_LABELS[stage]);
 
+  // Next action card data
+  const sinValidar   = candidates.filter(c => c.interviewScore !== null && c.humanApproved === null);
+  const listosTaleo  = candidates.filter(c => c.humanApproved === true && !c.publishedToATS);
+  const sinEvaluar   = candidates.filter(c => c.stage === 'nuevo' && c.aiScore === null);
+
   const kpis = [
-    { icon: FileSearch,     value: cvsPorEvaluar,       label: 'CVs por evaluar',         sub: 'Nuevos sin filtro IA',       urgent: cvsPorEvaluar > 0,       warn: false },
-    { icon: SendHorizonal,  value: listosParaEntrevistar, label: 'Listos para entrevistar', sub: 'Preseleccionados, sin cita', urgent: listosParaEntrevistar > 0, warn: false },
-    { icon: Hourglass,      value: entrevistasEnEspera,  label: 'Entrevistas en espera',   sub: 'Link enviado, sin completar', urgent: false,                    warn: false },
-    { icon: ClipboardCheck, value: pendienteRevision,    label: 'Pendientes de revisión',  sub: 'Entrevistas sin validar',     urgent: pendienteRevision > 0,    warn: true },
-    { icon: CheckSquare,    value: listosParaPublicar,   label: 'Listos para publicar',    sub: 'Aprobados, sin subir a ATS',  urgent: listosParaPublicar > 0,   warn: false },
+    { icon: FileSearch,     value: cvsPorEvaluar,         label: 'CVs por evaluar',         sub: 'Nuevos sin filtro IA',        urgent: cvsPorEvaluar > 0,         warn: false, href: '/candidatos?etapa=nuevo' },
+    { icon: SendHorizonal,  value: listosParaEntrevistar, label: 'Listos para entrevistar',  sub: 'Preseleccionados, sin cita',  urgent: listosParaEntrevistar > 0,  warn: false, href: '/candidatos?etapa=filtradoIA' },
+    { icon: Hourglass,      value: entrevistasEnEspera,   label: 'Entrevistas en espera',    sub: 'Link enviado, sin completar', urgent: false,                      warn: false, href: '/candidatos?etapa=entrevistaPendiente' },
+    { icon: ClipboardCheck, value: pendienteRevision,     label: 'Pendientes de revisión',   sub: 'Entrevistas sin validar',     urgent: pendienteRevision > 0,      warn: true,  href: '/inbox' },
+    { icon: CheckSquare,    value: listosParaPublicar,    label: 'Listos para publicar',     sub: 'Aprobados, sin subir a ATS',  urgent: listosParaPublicar > 0,     warn: false, href: '/inbox' },
   ];
 
   return (
@@ -204,12 +211,17 @@ export default function Dashboard() {
 
       {/* Row 1 — Operational KPI cards */}
       <div className="kpi-grid">
-        {kpis.map(({ icon: Icon, value, label, sub, urgent, warn }) => {
+        {kpis.map(({ icon: Icon, value, label, sub, urgent, warn, href }) => {
           const isWarn = warn && value > 0;
           const isUrgent = urgent && value > 0;
           const isOk = value === 0;
           return (
-            <div key={label} className={`kpi-card${isWarn ? ' kpi-card--warn' : ''}`}>
+            <div
+              key={label}
+              className={`kpi-card kpi-card-clickable${isWarn ? ' kpi-card--warn' : ''}`}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(href)}
+            >
               <div className={`kpi-icon-wrap${isUrgent ? ' kpi-icon--urgent' : ''}${isOk ? ' kpi-icon--ok' : ''}`}>
                 <Icon size={15} />
               </div>
@@ -222,6 +234,47 @@ export default function Dashboard() {
           );
         })}
       </div>
+
+      {/* Row 1b — Next action card */}
+      {(() => {
+        let bgColor, borderColor, textColor, icon, text, href;
+        if (sinValidar.length > 0) {
+          bgColor = 'var(--yellow-bg)'; borderColor = 'var(--yellow)';
+          textColor = 'var(--text-1)';
+          icon = <AlertCircle size={16} style={{ color: 'var(--yellow)', flexShrink: 0 }} />;
+          text = `Tienes ${sinValidar.length} entrevista${sinValidar.length > 1 ? 's' : ''} sin validar — revisarlas ahora`;
+          href = '/inbox';
+        } else if (listosTaleo.length > 0) {
+          bgColor = 'var(--blue-pale)'; borderColor = 'var(--blue)';
+          textColor = 'var(--text-1)';
+          icon = <CheckCircle2 size={16} style={{ color: 'var(--blue)', flexShrink: 0 }} />;
+          text = `${listosTaleo.length} candidato${listosTaleo.length > 1 ? 's' : ''} aprobado${listosTaleo.length > 1 ? 's' : ''} listo${listosTaleo.length > 1 ? 's' : ''} para publicar en Taleo`;
+          href = '/inbox';
+        } else if (sinEvaluar.length > 0) {
+          bgColor = 'var(--bg)'; borderColor = 'var(--border-strong)';
+          textColor = 'var(--text-2)';
+          icon = <FileSearch size={16} style={{ color: 'var(--text-3)', flexShrink: 0 }} />;
+          text = `${sinEvaluar.length} CV${sinEvaluar.length > 1 ? 's' : ''} esperan evaluación IA`;
+          href = '/candidatos?etapa=nuevo';
+        } else {
+          bgColor = 'var(--green-bg)'; borderColor = 'var(--green)';
+          textColor = 'var(--green)';
+          icon = <CheckCircle2 size={16} style={{ color: 'var(--green)', flexShrink: 0 }} />;
+          text = 'Todo al día — no hay acciones pendientes';
+          href = null;
+        }
+        return (
+          <div
+            className="next-action-card"
+            style={{ background: bgColor, borderLeftColor: borderColor, cursor: href ? 'pointer' : 'default' }}
+            onClick={href ? () => navigate(href) : undefined}
+          >
+            {icon}
+            <span style={{ color: textColor, fontSize: 14 }}>{text}</span>
+            {href && <ArrowRight size={14} style={{ color: 'var(--text-3)', marginLeft: 'auto', flexShrink: 0 }} />}
+          </div>
+        );
+      })()}
 
       {/* Row 2 — Pipeline + Donut */}
       <div className="charts-row">
@@ -331,6 +384,31 @@ export default function Dashboard() {
           font-size: 11px;
           color: var(--text-3);
           margin-top: 2px;
+        }
+
+        /* Clickable KPI cards */
+        .kpi-card-clickable {
+          cursor: pointer;
+          transition: transform 150ms ease, box-shadow 150ms ease;
+        }
+        .kpi-card-clickable:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--shadow-sm);
+        }
+
+        /* Next action card */
+        .next-action-card {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 12px 16px;
+          border-radius: var(--radius);
+          border-left: 3px solid;
+          font-size: 14px;
+          transition: opacity 150ms;
+        }
+        .next-action-card:hover {
+          opacity: 0.88;
         }
 
         /* Charts */

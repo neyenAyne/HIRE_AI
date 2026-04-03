@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { STAGE_LABELS, STAGE_COLORS, STAGE_ORDER } from '../utils/constants';
@@ -92,10 +92,15 @@ function Avatar({ name }) {
 // ── Main page ────────────────────────────────────────────────────────────────
 export default function Candidatos() {
   const { candidates, jobs } = useApp();
+  const [searchParams] = useSearchParams();
 
   const [search,          setSearch]          = useState('');
   const [filterJob,       setFilterJob]       = useState('');
-  const [filterStage,     setFilterStage]     = useState('');
+  const [filterStage,     setFilterStage]     = useState(() => {
+    const param = searchParams.get('etapa');
+    const validStages = ['nuevo', 'filtradoIA', 'entrevistaPendiente', 'entrevistado', 'publicado'];
+    return param && validStages.includes(param) ? param : '';
+  });
   const [filterRec,       setFilterRec]       = useState('');
   const [filterInterview, setFilterInterview] = useState('');
 
