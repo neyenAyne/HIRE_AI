@@ -127,6 +127,10 @@ export default function InterviewSimulation() {
   useEffect(() => {
     if (phase !== 'processing') return;
 
+    const currentJobId = jobId;
+    const currentTranscript = [...transcript];
+    const currentJobConfig = currentJobId ? getJobConfig(currentJobId) : null;
+
     setProcessingStep(0);
     const t1 = setTimeout(() => setProcessingStep(1), 100);
     const t2 = setTimeout(() => setProcessingStep(2), 1200);
@@ -136,18 +140,70 @@ export default function InterviewSimulation() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        jobConfig: jobConfig || { jobId },
-        transcript: transcript.filter(t => t.role !== 'system'),
+        jobConfig: currentJobConfig || { jobId: currentJobId },
+        transcript: currentTranscript.filter(t => t.role !== 'system'),
       }),
     })
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error('Backend error');
+        return r.json();
+      })
       .then(data => {
         setResult(data);
         setPhase('result');
       })
-      .catch(() => {
-        setResult(FALLBACK_RESULT);
-        setPhase('result');
+      .catch(async () => {
+        // Fallback: try direct Anthropic API from browser
+        try {
+          const transcriptText = currentTranscript
+            .filter(t => t.role !== 'system')
+            .map(t => `${t.role === 'ana' ? 'Ana' : 'Candidato'}: ${t.text}`)
+            .join('\n');
+
+          const skills = currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false) || [];
+          const indicators = currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false) || [];
+
+          const skillsBlock = skills.map(s =>
+            `- ${s.key}: "${s.label}" (peso ${s.weight}%) — ${s.description}`
+          ).join('\n');
+
+          const indicatorsBlock = indicators.map(r =>
+            `- ${r.key}: "${r.label}" (peso ${r.weight}%) — ${r.description}`
+          ).join('\n');
+
+          const response = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'x-api-key': import.meta.env.VITE_ANTHROPIC_API_KEY,
+              'anthropic-version': '2023-06-01',
+              'content-type': 'application/json',
+              'anthropic-dangerous-direct-browser-access': 'true',
+            },
+            body: JSON.stringify({
+              model: 'claude-haiku-4-5-20251001',
+              max_tokens: 2048,
+              system: 'You are an HR evaluation assistant. Analyze interview transcripts and return structured JSON evaluations. Respond only with valid JSON, no markdown fences.',
+              messages: [{
+                role: 'user',
+                content: `Evaluate this job interview transcript.\n\nTranscript:\n${transcriptText}\n\nJob requirements to score (0-10 each):\n${skillsBlock || '- comunicacion: "Comunicación" (peso 25%) — Claridad y profesionalismo\n- disponibilidad: "Disponibilidad" (peso 25%) — Disponibilidad horaria\n- experiencia: "Experiencia" (peso 25%) — Experiencia relevante\n- actitud: "Actitud" (peso 25%) — Actitud y motivación'}\n\nReliability indicators to score (0-10 each):\n${indicatorsBlock || '- fiabilidad: "Fiabilidad" (peso 25%) — Estabilidad y compromiso\n- integridad: "Integridad" (peso 25%) — Honestidad\n- disciplina: "Disciplina" (peso 25%) — Seguimiento de normas\n- motivacion: "Motivación" (peso 25%) — Motivación real'}\n\nReturn this exact JSON:\n{\n  "scoreGlobal": <0-100>,\n  "verdict": <"Aprobado" if >=70, "Revisar" if >=50, "No continúa" if <50>,\n  "summary": <3-4 sentences in Spanish>,\n  "skillScores": { <key>: { "score": <0-10>, "justification": <one sentence in Spanish> } },\n  "reliabilityScores": { <key>: { "score": <0-10>, "justification": <one sentence in Spanish> } },\n  "recommendation": <one sentence in Spanish for HR team>\n}`,
+              }],
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const rawText = data.content[0].text;
+            const cleanText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+            const parsed = JSON.parse(cleanText);
+            setResult(parsed);
+            setPhase('result');
+          } else {
+            throw new Error('Anthropic API failed');
+          }
+        } catch {
+          setResult(FALLBACK_RESULT);
+          setPhase('result');
+        }
       });
 
     return () => {
