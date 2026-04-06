@@ -11,6 +11,7 @@ import InterviewSimulation from './pages/interviews/InterviewSimulation';
 import InterviewMapping from './pages/interviews/InterviewMapping';
 import InterviewOperations from './pages/interviews/InterviewOperations';
 import InterviewTemplates from './pages/interviews/InterviewTemplates';
+import InterviewHistory from './pages/interviews/InterviewHistory';
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/candidato/:candidateId" element={<CandidateProfile />} />
         <Route path="/entrevistas" element={<InterviewSimulation />} />
         <Route path="/entrevistas/simulacion" element={<InterviewSimulation />} />
+        <Route path="/entrevistas/historial" element={<InterviewHistory />} />
         <Route path="/entrevistas/mapeo" element={<InterviewMapping />} />
         <Route path="/entrevistas/bandeja" element={<InterviewOperations />} />
         <Route path="/entrevistas/plantillas" element={<InterviewTemplates />} />

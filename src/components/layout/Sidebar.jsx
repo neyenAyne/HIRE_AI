@@ -110,6 +110,13 @@ export default function Sidebar({ isOpen, onClose }) {
             >
               <span className="nav-sub-text">Simulación</span>
             </NavLink>
+            <NavLink
+              to="/entrevistas/historial"
+              className={({ isActive }) => `nav-item nav-sub ${isActive ? 'nav-active' : ''}`}
+              onClick={onClose}
+            >
+              <span className="nav-sub-text">Historial</span>
+            </NavLink>
           </div>
 
         </div>
