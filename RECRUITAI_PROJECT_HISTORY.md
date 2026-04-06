@@ -1795,3 +1795,53 @@ Backend: http://localhost:3001
 - Fine-tuning del system prompt de Ana con RRHH real (reunión 13 abril)
 - Añadir WhatsApp Business API como canal de producción (3-4 meses)
 - Modo asíncrono: candidato graba respuestas sin tiempo real
+
+---
+
+## Sesión 7 abril 2026 (segunda parte) — fixes post-implementación
+
+### Bugs detectados y corregidos
+
+**Bug 1 — Partes 1→2→3 no avanzaban en modo texto**
+Causa: `answered` se capturaba del estado React asíncrono. Al resetear
+currentQuestion(0) en la transición de parte, el closure ya tenía el
+valor anterior. Solución: useRef para rastrear currentQuestion de forma
+síncrona dentro de handleSend().
+
+**Bug 2 — Scoring no aparecía al terminar**
+Causa: el useEffect de processing dependía de `jobConfig` (valor derivado
+que se recalcula en cada render), lo que causaba comportamiento impredecible.
+La llamada al backend fallaba silenciosamente y el catch no mostraba el
+resultado. Solución: capturar jobId y transcript en variables locales al
+inicio del effect + fallback dual (backend → Anthropic directo → hardcoded).
+
+**Bug 3 — Sin botón para terminar la entrevista**
+Problema: no había forma de cortar la entrevista (ni la llamada a la API
+de OpenAI) en ningún punto. Solución: botón "Finalizar entrevista" con
+confirmación inline visible en phase=active para ambos modos.
+El scoring se genera con lo que hay hasta ese punto + nota de partes
+incompletas si aplica.
+
+### Nuevas funcionalidades añadidas
+
+**Historial de simulaciones** (`/entrevistas/historial`):
+- Persiste en localStorage (clave: recruitai_sim_history, max 50 entradas)
+- Muestra: score, veredicto, puesto, fecha, modo (escrito/voz)
+- Expandible: summary, barras de skills + indicators con justificación, transcript
+- Acciones: eliminar entrada individual, borrar todo el historial
+- Añadido al sidebar bajo ENTREVISTAS → "Historial"
+- Añadido a App.jsx como ruta /entrevistas/historial
+
+### Commits de esta sub-sesión
+- snapshot: before interview fixes — scoring, parts, history
+- fix: text interview part transitions 1→2→3 using ref
+- fix: scoring always shows — dual fallback backend+direct API
+- feat: finalizar entrevista en cualquier momento con scoring parcial
+- feat: historial de simulaciones con transcript y scoring
+
+### Estado actual de /entrevistas/simulacion
+Flujo completo funcional:
+  Selector modo → Selector puesto → Idle → Activa (3 partes) → Procesando → Resultado
+Botón "Finalizar" disponible en cualquier momento durante la entrevista.
+Resultado siempre aparece (dual fallback).
+Historial guardado automáticamente al terminar cada simulación.
