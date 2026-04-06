@@ -1696,3 +1696,102 @@ orch-003 NO es visible en Ofertas activas hasta que el usuario active la orquest
 4. Reunión con RRHH el 13 de abril — validar scoring, preguntas y dimensiones de confiabilidad
 5. Post-demo: estimación de costes y tiempos para producción
 6. Contratar abogado especializado en IA/GDPR para DPIA
+
+---
+
+## Sesión 7 abril 2026 — Claude (chat) + Claude Code
+
+### Estado inicial de la sesión
+- Documento de contexto completo cargado (16 secciones)
+- App corriendo correctamente tras Prompt 20 (8 bugs corregidos por Codex)
+- Verificado en navegador: sidebar correcto, bandeja en header, tour sin auto-trigger
+
+### Infraestructura API configurada
+- API key OpenAI (sk-proj-...) — añadida a .env
+- API key Anthropic (sk-ant-...) — añadida a .env
+- VITE_BACKEND_URL=http://localhost:3001 — añadida a .env
+- NOTA DE SEGURIDAD: Keys expuestas accidentalmente en chat → rotadas inmediatamente
+- Backend URL: http://localhost:3001 (servidor Node.js separado)
+
+### Funcionalidad 1: Simulación escrita con scoring Claude
+Commits:
+- fix: renombrar Canales de entrevista a Simulacion
+- feat: simulacion entrevista real con Claude scoring
+- feat: simulacion entrevista real con Claude scoring — fix JSON parsing
+
+Descripción:
+  /entrevistas/simulacion reescrita desde cero.
+  4 estados: idle → running → processing → result
+  Scoring via Anthropic API directamente desde el browser (demo local).
+  Bug resuelto: Claude devolvía JSON en markdown ```json``` → se añadió
+  cleanText con regex antes de JSON.parse().
+  Score real generado: 90/100 Aprobado en test con respuestas completas.
+
+### Funcionalidad 2: Backend servidor + OpenAI Realtime API + entrevista estructurada
+Commits:
+- snapshot: before OpenAI Realtime voice interview
+- feat: backend server — dynamic system prompt + OpenAI Realtime + Claude scoring
+- feat: useRealtimeInterview hook — WebRTC with OpenAI Realtime
+- feat: InterviewSimulation rewrite — 4-phase structured interview + detailed result scoring
+
+Descripción:
+  Arquitectura completa de entrevista de voz con IA:
+
+  server/index.js:
+    - Express server puerto 3001
+    - POST /api/session → lee jobConfig del frontend, construye system
+      prompt dinámico de Ana (idioma, tono, guardrails legales, preguntas,
+      skills, indicadores, hrContext), genera token efímero OpenAI Realtime
+    - POST /api/score → recibe transcript + jobConfig, llama Claude Haiku
+      con scoring dinámico basado en skillDimensions + reliabilityDimensions
+    - GET /api/health → healthcheck
+
+  src/hooks/useRealtimeInterview.js:
+    - Gestiona ciclo de vida WebRTC con OpenAI Realtime API
+    - Detección de marcadores de parte: PARTE_1_COMPLETA, PARTE_2_COMPLETA,
+      ENTREVISTA_FINALIZADA en el transcript de Ana
+    - Callbacks: onTranscriptUpdate, onPartComplete, onInterviewEnd
+    - Estados: idle|connecting|active|ana_speaking|user_speaking|ended|error
+
+  src/pages/interviews/InterviewSimulation.jsx — reescritura completa:
+    Pantalla 1: Selector de modo (Escrito | Voz con Ana ★)
+    Pantalla 2: Selector de puesto (lee recruitai_jobs de localStorage)
+    Pantalla 3: Idle con preview de lo que se va a evaluar
+    Pantalla 4a: Texto — 3 partes con banners de transición
+    Pantalla 4b: Voz — conectando con spinner
+    Pantalla 4c: Voz activa — transcript en tiempo real + indicador quién habla
+    Pantalla 5: Procesando — avatar Ana + Loader2 + 3 líneas secuenciales
+    Pantalla 6: Resultado — score global + barras Requisitos del puesto +
+      barras Indicadores de idoneidad + aviso EU AI Act Art.5 + recomendación
+
+  Entrevista estructurada en 3 partes (marcadores en system prompt):
+    Parte 1: Preguntas base (de questions[] en jobConfig)
+    Parte 2: Evaluación de competencias (skillDimensions)
+    Parte 3: Indicadores de idoneidad (reliabilityDimensions + hrContext)
+    Ana genera sus propias preguntas dinámicamente para partes 2 y 3
+
+  Datos leídos de localStorage en tiempo real:
+    recruitai_job_configs → plantilla completa por jobId
+    recruitai_ana_defaults → configuración global de Ana
+    recruitai_jobs → lista de puestos disponibles
+
+### Decisiones técnicas tomadas
+- Web Speech API descartada: voz robótica, mala impresión en demo
+- OpenAI Realtime API elegida: voz natural, latencia ~500ms, VAD automático
+- Voz de Ana: shimmer (mejor español natural)
+- Scoring en backend (server/index.js): más seguro, keys no expuestas al browser
+- Transcript limpio: marcadores PARTE_X removidos del texto visible
+- Resultado no persiste en candidato (futuro: integrar con AppContext)
+
+### Para iniciar el entorno de desarrollo
+Terminal 1: cd /Users/neyenbonansea/Documents/Playground/HIRE_AI && npm run dev
+Terminal 2: cd /Users/neyenbonansea/Documents/Playground/HIRE_AI/server && node index.js
+App: http://localhost:5173
+Backend: http://localhost:3001
+
+### Próximos pasos sugeridos
+- Persistir resultado de simulación en el candidato (AppContext)
+- Integrar selector de plantilla en el kanban (botón "Entrevistar" abre simulación)
+- Fine-tuning del system prompt de Ana con RRHH real (reunión 13 abril)
+- Añadir WhatsApp Business API como canal de producción (3-4 meses)
+- Modo asíncrono: candidato graba respuestas sin tiempo real
