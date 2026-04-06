@@ -1,134 +1,178 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   CheckCircle, AlertTriangle, Info, Loader2,
-  ChevronDown, ChevronUp, Send
+  ChevronDown, ChevronUp, Send, MessageSquare, Mic,
+  ArrowLeft
 } from 'lucide-react';
-import { securityQuestions } from '../../data/interviewQuestions';
+import { useApp } from '../../context/AppContext';
+import { useRealtimeInterview } from '../../hooks/useRealtimeInterview';
+import { securityQuestions, cleaningQuestions, getQuestionsForJob } from '../../data/interviewQuestions';
+import { jobs as fallbackJobs } from '../../data/jobs';
 
-const CLOSING_LINE = 'Muchas gracias por tu tiempo. Ahora voy a revisar tus respuestas.';
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
 const FALLBACK_RESULT = {
-  score: 72,
+  scoreGlobal: 72,
   verdict: 'Aprobado',
-  summary: 'Entrevista completada. El candidato cumple los requisitos básicos.',
-  highlights: [],
-  concerns: [],
-  recommendation: '',
+  summary: 'Entrevista completada. El candidato cumple los requisitos básicos del puesto.',
+  skillScores: {},
+  reliabilityScores: {},
+  recommendation: 'Se recomienda avanzar al siguiente paso del proceso de selección.',
 };
 
-function AnaAvatar({ size = 40 }) {
+/* ── helpers ── */
+function getJobConfig(jobId) {
+  try {
+    const configs = JSON.parse(localStorage.getItem('recruitai_job_configs') || '{}');
+    return configs[jobId] || null;
+  } catch { return null; }
+}
+function getAnaDefaults() {
+  try {
+    return JSON.parse(localStorage.getItem('recruitai_ana_defaults') || '{}');
+  } catch { return {}; }
+}
+function getJobs() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('recruitai_jobs') || '[]');
+    return stored.length > 0 ? stored : fallbackJobs;
+  } catch { return fallbackJobs; }
+}
+
+function AnaAvatar({ size = 40, pulse = false }) {
   return (
     <div
-      className="ana-avatar"
-      style={{ width: size, height: size, fontSize: size === 64 ? 26 : 16 }}
+      className={`isim-avatar ${size === 64 ? 'isim-avatar-lg' : 'isim-avatar-sm'}${pulse ? ' isim-avatar-pulse' : ''}`}
+      style={size !== 64 && size !== 40 ? { width: size, height: size, fontSize: size * 0.4 } : undefined}
     >
       A
     </div>
   );
 }
 
+function verdictStyle(verdict) {
+  if (verdict === 'Aprobado') return { bg: 'var(--green-bg)', color: 'var(--green)', border: 'var(--green)' };
+  if (verdict === 'Revisar') return { bg: '#FFF8E1', color: '#B45309', border: '#D97706' };
+  return { bg: '#FEF2F2', color: 'var(--red)', border: 'var(--red)' };
+}
+
+function barColor(score) {
+  if (score >= 8) return 'green';
+  if (score >= 6) return 'amber';
+  return 'red';
+}
+
 export default function InterviewSimulation() {
-  const [phase, setPhase] = useState('idle');
+  const { addToast } = useApp();
+
+  /* ── state ── */
+  const [mode, setMode] = useState('selector');       // 'selector' | 'text' | 'voice'
+  const [jobId, setJobId] = useState(null);
+  const [phase, setPhase] = useState('idle');          // 'idle'|'connecting'|'active'|'processing'|'result'
+  const [currentPart, setCurrentPart] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [transcript, setTranscript] = useState([]);
   const [inputText, setInputText] = useState('');
   const [result, setResult] = useState(null);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [processingStep, setProcessingStep] = useState(0);
+  const [partBanners, setPartBanners] = useState([]);
 
   const transcriptEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Auto-scroll transcript to bottom
+  /* ── realtime hook ── */
+  const realtime = useRealtimeInterview({
+    onTranscriptUpdate: useCallback((t) => setTranscript([...t]), []),
+    onPartComplete: useCallback((partNum) => {
+      setCurrentPart(partNum);
+      setPartBanners(prev => [...prev, partNum]);
+    }, []),
+    onInterviewEnd: useCallback(() => {
+      setTimeout(() => {
+        realtime.disconnect();
+        setPhase('processing');
+      }, 2000);
+    }, []),
+  });
+
+  /* ── derived ── */
+  const jobConfig = jobId ? getJobConfig(jobId) : null;
+  const questions = jobConfig?.questions?.length > 0
+    ? jobConfig.questions
+    : (jobId ? getQuestionsForJob(jobId) : []);
+  const skillDimensions = jobConfig?.skillDimensions || [];
+  const reliabilityDimensions = jobConfig?.reliabilityDimensions || [];
+  const availableJobs = getJobs();
+
+  /* ── auto-scroll transcript ── */
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [transcript]);
+  }, [transcript, partBanners]);
 
-  // Focus input when running
+  /* ── focus input in text mode ── */
   useEffect(() => {
-    if (phase === 'running') {
+    if (phase === 'active' && mode === 'text') {
       inputRef.current?.focus();
     }
-  }, [phase, transcript]);
+  }, [phase, mode, transcript]);
 
-  // Processing state: sequential UI + API call
+  /* ── processing: sequential UI + backend scoring ── */
   useEffect(() => {
     if (phase !== 'processing') return;
 
-    setProcessingStep(1);
-    const t1 = setTimeout(() => setProcessingStep(2), 1200);
-    const t2 = setTimeout(() => setProcessingStep(3), 2500);
+    setProcessingStep(0);
+    const t1 = setTimeout(() => setProcessingStep(1), 100);
+    const t2 = setTimeout(() => setProcessingStep(2), 1200);
+    const t3 = setTimeout(() => setProcessingStep(3), 2500);
 
-    const transcriptText = transcript
-      .map(t => `${t.role === 'ana' ? 'Ana' : 'Candidate'}: ${t.text}`)
-      .join('\n');
-
-    const prompt = `Evaluate this interview for a Security Guard (Vigilante de Seguridad TIP) position at EULEN.
-
-Interview transcript:
-${transcriptText}
-
-Return a JSON object with exactly these fields:
-{
-  "score": number between 0 and 100,
-  "verdict": "Aprobado" if score >= 70, "Revisar" if score >= 50, "No continúa" if score < 50,
-  "summary": string of 3-4 sentences in Spanish summarizing the candidate performance and key observations,
-  "highlights": array of 2-3 short strings in Spanish (positive points),
-  "concerns": array of 0-2 short strings in Spanish (concerns or gaps),
-  "recommendation": one sentence in Spanish for the HR team
-}
-
-Scoring criteria:
-- TIP vigente confirmado: 25 points
-- Relevant security experience: 25 points
-- Full schedule availability: 20 points
-- Good situational judgment: 20 points
-- Communication and professionalism: 10 points`;
-
-    fetch('https://api.anthropic.com/v1/messages', {
+    fetch(`${BACKEND_URL}/api/score`, {
       method: 'POST',
-      headers: {
-        'x-api-key': import.meta.env.VITE_ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
-        system:
-          'You are a recruitment assistant for EULEN, a Spanish security and services company. Analyze job interview transcripts and return structured evaluations. Always respond in valid JSON.',
-        messages: [{ role: 'user', content: prompt }],
+        jobConfig: jobConfig || { jobId },
+        transcript: transcript.filter(t => t.role !== 'system'),
       }),
     })
       .then(r => r.json())
       .then(data => {
-        const rawText = data.content[0].text;
-        const cleanText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        const parsed = JSON.parse(cleanText);
-        setResult(parsed);
+        setResult(data);
+        setPhase('result');
       })
       .catch(() => {
         setResult(FALLBACK_RESULT);
-      })
-      .finally(() => {
         setPhase('result');
       });
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  function startInterview() {
-    setTranscript([{ role: 'ana', text: securityQuestions[0].text }]);
+  /* ── TEXT MODE: interview flow ── */
+  function startTextInterview() {
+    const firstQ = questions[0]?.text || securityQuestions[0].text;
+    setTranscript([{ role: 'ana', text: firstQ, part: 1 }]);
     setCurrentQuestion(0);
+    setCurrentPart(1);
     setResult(null);
     setTranscriptOpen(false);
     setInputText('');
-    setPhase('running');
+    setPartBanners([]);
+    setPhase('active');
+  }
+
+  function getTextPart() {
+    // Part 1: base questions
+    // Part 2: skill dimensions
+    // Part 3: reliability dimensions
+    const totalBaseQs = questions.length || 5;
+    const totalSkills = skillDimensions.filter(s => s.enabled !== false).length;
+    const totalIndicators = reliabilityDimensions.filter(r => r.enabled !== false).length;
+    return { totalBaseQs, totalSkills, totalIndicators };
   }
 
   function handleSend() {
@@ -139,19 +183,95 @@ Scoring criteria:
     setTranscript(prev => [...prev, { role: 'user', text }]);
     setInputText('');
 
-    if (answered < 4) {
-      setTimeout(() => {
-        setTranscript(prev => [
-          ...prev,
-          { role: 'ana', text: securityQuestions[answered + 1].text },
-        ]);
-        setCurrentQuestion(answered + 1);
-      }, 800);
-    } else {
-      setTimeout(() => {
-        setTranscript(prev => [...prev, { role: 'ana', text: CLOSING_LINE }]);
-        setTimeout(() => setPhase('processing'), 1000);
-      }, 800);
+    const { totalBaseQs, totalSkills, totalIndicators } = getTextPart();
+    const enabledSkills = skillDimensions.filter(s => s.enabled !== false);
+    const enabledIndicators = reliabilityDimensions.filter(r => r.enabled !== false);
+
+    if (currentPart === 1) {
+      // Part 1: base questions
+      if (answered < totalBaseQs - 1) {
+        setTimeout(() => {
+          const nextQ = questions[answered + 1]?.text || `Pregunta ${answered + 2}`;
+          setTranscript(prev => [...prev, { role: 'ana', text: nextQ, part: 1 }]);
+          setCurrentQuestion(answered + 1);
+        }, 800);
+      } else {
+        // Part 1 done
+        setTimeout(() => {
+          setPartBanners(prev => [...prev, 1]);
+          setTranscript(prev => [...prev,
+            { role: 'system', text: 'Parte 1 completada · Iniciando evaluación de competencias' },
+          ]);
+          if (totalSkills > 0) {
+            setCurrentPart(2);
+            setCurrentQuestion(0);
+            setTimeout(() => {
+              const skillQ = `Cuéntame sobre tu experiencia en ${enabledSkills[0].label.toLowerCase()}. ${enabledSkills[0].description || ''}`;
+              setTranscript(prev => [...prev, { role: 'ana', text: skillQ, part: 2 }]);
+            }, 600);
+          } else if (totalIndicators > 0) {
+            setCurrentPart(3);
+            setCurrentQuestion(0);
+            setTimeout(() => {
+              const indQ = `Hablemos de ${enabledIndicators[0].label.toLowerCase()}. ${enabledIndicators[0].description || ''}`;
+              setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
+            }, 600);
+          } else {
+            setPhase('processing');
+          }
+        }, 800);
+      }
+    } else if (currentPart === 2) {
+      // Part 2: skill dimensions
+      if (answered < totalSkills - 1) {
+        setTimeout(() => {
+          const next = enabledSkills[answered + 1];
+          const skillQ = `Cuéntame sobre tu experiencia en ${next.label.toLowerCase()}. ${next.description || ''}`;
+          setTranscript(prev => [...prev, { role: 'ana', text: skillQ, part: 2 }]);
+          setCurrentQuestion(answered + 1);
+        }, 800);
+      } else {
+        // Part 2 done
+        setTimeout(() => {
+          setPartBanners(prev => [...prev, 2]);
+          setTranscript(prev => [...prev,
+            { role: 'system', text: 'Parte 2 completada · Iniciando indicadores de idoneidad' },
+          ]);
+          if (totalIndicators > 0) {
+            setCurrentPart(3);
+            setCurrentQuestion(0);
+            setTimeout(() => {
+              const indQ = `Hablemos de ${enabledIndicators[0].label.toLowerCase()}. ${enabledIndicators[0].description || ''}`;
+              setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
+            }, 600);
+          } else {
+            setTimeout(() => {
+              setTranscript(prev => [...prev,
+                { role: 'ana', text: 'Muchas gracias por tu tiempo. Ahora voy a revisar tus respuestas.' },
+              ]);
+              setTimeout(() => setPhase('processing'), 1000);
+            }, 400);
+          }
+        }, 800);
+      }
+    } else if (currentPart === 3) {
+      // Part 3: reliability dimensions
+      if (answered < totalIndicators - 1) {
+        setTimeout(() => {
+          const next = enabledIndicators[answered + 1];
+          const indQ = `Hablemos de ${next.label.toLowerCase()}. ${next.description || ''}`;
+          setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
+          setCurrentQuestion(answered + 1);
+        }, 800);
+      } else {
+        // All done
+        setTimeout(() => {
+          setTranscript(prev => [...prev,
+            { role: 'ana', text: 'Muchas gracias por tu tiempo. Ha sido un placer. Vamos a revisar todo y nos pondremos en contacto contigo pronto.' },
+          ]);
+          setTimeout(() => setPhase('processing'), 1000);
+        }, 800);
+      }
     }
   }
 
@@ -162,56 +282,179 @@ Scoring criteria:
     }
   }
 
-  function resetToIdle() {
+  /* ── VOICE MODE: start ── */
+  async function startVoiceInterview() {
+    setPhase('connecting');
+    try {
+      await realtime.connect(jobConfig || { jobId }, getAnaDefaults());
+      setPhase('active');
+      setCurrentPart(1);
+    } catch (err) {
+      addToast('No se pudo conectar con Ana. Verifica que el servidor está corriendo.', 'error');
+      setPhase('idle');
+    }
+  }
+
+  /* ── RESET ── */
+  function resetAll() {
+    setMode('selector');
+    setJobId(null);
     setPhase('idle');
-    setCurrentQuestion(0);
     setTranscript([]);
-    setInputText('');
     setResult(null);
-    setTranscriptOpen(false);
     setProcessingStep(0);
+    setCurrentPart(0);
+    setCurrentQuestion(0);
+    setTranscriptOpen(false);
+    setPartBanners([]);
+    setInputText('');
   }
 
-  function verdictStyle(verdict) {
-    if (verdict === 'Aprobado') return { bg: 'var(--green-bg)', color: 'var(--green)', border: 'var(--green)' };
-    if (verdict === 'Revisar') return { bg: '#FFF8E1', color: '#B45309', border: '#D97706' };
-    return { bg: '#FEF2F2', color: 'var(--red)', border: 'var(--red)' };
-  }
-
+  /* ══════════════════════════════════════════════
+     RENDER
+     ══════════════════════════════════════════════ */
   return (
     <div className="isim-page">
 
-      {/* ═══════════════ IDLE ═══════════════ */}
-      {phase === 'idle' && (
+      {/* ═══════════ SCREEN 1: MODE SELECTOR ═══════════ */}
+      {mode === 'selector' && (
+        <div className="isim-mode-selector">
+          <h1 className="isim-mode-selector-title">Simulación de entrevista</h1>
+          <p className="isim-mode-selector-sub">Elige cómo quieres responder las preguntas de Ana</p>
+
+          <div className="isim-mode-cards">
+            {/* Text card */}
+            <div className="isim-mode-card" onClick={() => setMode('text')}>
+              <MessageSquare size={32} color="var(--blue)" />
+              <h3 className="isim-mode-card-title">Entrevista escrita</h3>
+              <p className="isim-mode-card-desc">
+                Ana te hace las preguntas por texto. Tú escribes tus respuestas.
+              </p>
+              <button className="btn" style={{ width: '100%', border: '1.5px solid var(--blue)', color: 'var(--blue)', background: 'transparent' }}>
+                Empezar por escrito
+              </button>
+            </div>
+
+            {/* Voice card */}
+            <div className="isim-mode-card" onClick={() => setMode('voice')}>
+              <span className="isim-mode-card-badge">★ Recomendado</span>
+              <Mic size={32} color="var(--navy)" />
+              <h3 className="isim-mode-card-title">Entrevista con Ana</h3>
+              <p className="isim-mode-card-desc">
+                Ana te habla en voz alta usando IA. Tú respondes con tu micrófono.
+              </p>
+              <p className="isim-mode-card-note">Requiere Chrome o Edge · Micrófono activado</p>
+              <button className="btn btn-primary" style={{ width: '100%', background: 'var(--navy)' }}>
+                Empezar con Ana
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════ SCREEN 2: JOB SELECTOR ═══════════ */}
+      {mode !== 'selector' && jobId === null && (
+        <div className="isim-mode-selector">
+          <button className="isim-back-btn" onClick={() => { setMode('selector'); setJobId(null); }}>
+            <ArrowLeft size={14} /> Cambiar modo
+          </button>
+          <h2 className="isim-mode-selector-title" style={{ fontSize: 20 }}>
+            ¿Para qué puesto es la entrevista?
+          </h2>
+          <div className="isim-job-cards">
+            {availableJobs.map(job => {
+              const cfg = getJobConfig(job.id);
+              const nQuestions = cfg?.questions?.length || getQuestionsForJob(job.id).length;
+              const nSkills = cfg?.skillDimensions?.filter(s => s.enabled !== false).length || 0;
+              const nIndicators = cfg?.reliabilityDimensions?.filter(r => r.enabled !== false).length || 0;
+              return (
+                <div key={job.id} className="isim-job-card" onClick={() => setJobId(job.id)}>
+                  <div>
+                    <div style={{ fontWeight: 600, color: 'var(--navy)', fontSize: 14 }}>{job.title}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>{job.location}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <span className="isim-mini-badge">{nQuestions} preg</span>
+                    <span className="isim-mini-badge">{nSkills} comp</span>
+                    <span className="isim-mini-badge">{nIndicators} ind</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════ SCREEN 3: IDLE ═══════════ */}
+      {mode !== 'selector' && jobId && phase === 'idle' && (
         <div className="isim-idle">
-          <div className="isim-avatar isim-avatar-lg">A</div>
+          <button className="isim-back-btn" onClick={() => { setJobId(null); setTranscript([]); }}>
+            <ArrowLeft size={14} /> Cambiar puesto
+          </button>
+
+          <AnaAvatar size={64} />
           <p className="isim-ana-label">Ana · Asistente EULEN</p>
           <h2 className="isim-idle-title">Entrevista lista para comenzar</h2>
-          <p className="isim-idle-sub">5 preguntas · ~8 min · Vigilante de Seguridad TIP</p>
-          <button className="btn btn-primary isim-start-btn" onClick={startInterview}>
+
+          <p className="isim-idle-sub">
+            {questions.length} preguntas base · {skillDimensions.filter(s => s.enabled !== false).length} competencias · {reliabilityDimensions.filter(r => r.enabled !== false).length} indicadores
+          </p>
+
+          {jobConfig?.hrContext && (
+            <div className="isim-info-preview">
+              <Info size={14} style={{ flexShrink: 0, color: 'var(--blue)' }} />
+              <span>{jobConfig.hrContext}</span>
+            </div>
+          )}
+
+          <button
+            className="btn btn-primary isim-start-btn"
+            onClick={mode === 'text' ? startTextInterview : startVoiceInterview}
+          >
             Iniciar entrevista
           </button>
         </div>
       )}
 
-      {/* ═══════════════ RUNNING ═══════════════ */}
-      {phase === 'running' && (
+      {/* ═══════════ SCREEN 4b: VOICE CONNECTING ═══════════ */}
+      {mode === 'voice' && phase === 'connecting' && (
+        <div className="isim-processing">
+          <AnaAvatar size={64} pulse />
+          <Loader2 size={24} className="isim-spin" style={{ color: 'var(--navy)', marginTop: 16 }} />
+          <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--navy)', margin: '12px 0 0' }}>
+            Conectando con Ana...
+          </p>
+          <p style={{ fontSize: 13, color: 'var(--text-3)', margin: '4px 0 0' }}>
+            Activando micrófono y estableciendo conexión
+          </p>
+        </div>
+      )}
+
+      {/* ═══════════ SCREEN 4a: TEXT MODE ACTIVE ═══════════ */}
+      {mode === 'text' && phase === 'active' && (
         <div className="isim-room">
           <div className="isim-room-header">
-            <div className="isim-avatar isim-avatar-sm">A</div>
+            <AnaAvatar size={40} />
             <span className="isim-ana-label-sm">Ana · Asistente EULEN</span>
+            <span className="isim-part-badge">Parte {currentPart} de 3</span>
           </div>
 
           <div className="isim-transcript">
             {transcript.map((turn, i) => (
-              <div key={i} className={`isim-turn isim-turn-${turn.role}`}>
-                <span className="isim-turn-label">
-                  {turn.role === 'ana' ? 'Ana' : 'Tú'}
-                </span>
-                <div className={`isim-bubble isim-bubble-${turn.role}`}>
-                  {turn.text}
+              turn.role === 'system' ? (
+                <div key={i} className="isim-part-banner">
+                  <CheckCircle size={14} /> {turn.text}
                 </div>
-              </div>
+              ) : (
+                <div key={i} className={`isim-turn isim-turn-${turn.role}`}>
+                  <span className="isim-turn-label">
+                    {turn.role === 'ana' ? 'Ana' : 'Tú'}
+                  </span>
+                  <div className={`isim-bubble isim-bubble-${turn.role}`}>
+                    {turn.text}
+                  </div>
+                </div>
+              )
             ))}
             <div ref={transcriptEndRef} />
           </div>
@@ -232,29 +475,79 @@ Scoring criteria:
               disabled={!inputText.trim()}
             >
               <Send size={16} />
-              Enviar respuesta
+              Enviar
             </button>
           </div>
         </div>
       )}
 
-      {/* ═══════════════ PROCESSING ═══════════════ */}
+      {/* ═══════════ SCREEN 4c: VOICE MODE ACTIVE ═══════════ */}
+      {mode === 'voice' && phase === 'active' && (
+        <div className="isim-room">
+          <div className="isim-room-header">
+            <AnaAvatar size={40} />
+            <span className="isim-ana-label-sm">Ana · Asistente EULEN</span>
+            <span className="isim-part-badge">Parte {currentPart} de 3</span>
+            <div className="isim-status-indicator" style={{ marginLeft: 'auto' }}>
+              <span className={`isim-status-dot ${
+                realtime.status === 'ana_speaking' ? 'isim-status-dot--speaking' :
+                realtime.status === 'user_speaking' ? 'isim-status-dot--active' :
+                'isim-status-dot--idle'
+              }`} />
+              <span>
+                {realtime.status === 'ana_speaking' ? 'Ana está hablando' :
+                 realtime.status === 'user_speaking' ? 'Escuchando...' :
+                 'En llamada'}
+              </span>
+            </div>
+          </div>
+
+          <div className="isim-transcript">
+            {transcript.map((turn, i) => (
+              turn.role === 'system' ? (
+                <div key={i} className="isim-part-banner">
+                  <CheckCircle size={14} /> {turn.text}
+                </div>
+              ) : (
+                <div key={i} className={`isim-turn isim-turn-${turn.role === 'ana' ? 'ana' : 'user'}`}>
+                  <span className="isim-turn-label">
+                    {turn.role === 'ana' ? 'Ana' : 'Tú'}
+                  </span>
+                  <div className={`isim-bubble isim-bubble-${turn.role === 'ana' ? 'ana' : 'user'}`}>
+                    {turn.text}
+                  </div>
+                </div>
+              )
+            ))}
+            {partBanners.map(p => (
+              <div key={`banner-${p}`} className="isim-part-banner">
+                <CheckCircle size={14} />
+                {p === 1 && 'Parte 1 completada · Iniciando evaluación de competencias'}
+                {p === 2 && 'Parte 2 completada · Iniciando indicadores de idoneidad'}
+              </div>
+            ))}
+            <div ref={transcriptEndRef} />
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════ SCREEN 5: PROCESSING ═══════════ */}
       {phase === 'processing' && (
         <div className="isim-processing">
-          <div className="isim-avatar isim-avatar-lg isim-avatar-pulse">A</div>
+          <AnaAvatar size={64} pulse />
           <p className="isim-ana-label" style={{ marginTop: 16 }}>Ana · Asistente EULEN</p>
 
           <div className="isim-proc-steps">
             {processingStep >= 1 && (
               <div className="isim-proc-step">
                 <CheckCircle size={18} style={{ color: 'var(--green)', flexShrink: 0 }} />
-                <span>Transcripción completada</span>
+                <span>Entrevista completada</span>
               </div>
             )}
             {processingStep >= 2 && (
               <div className="isim-proc-step">
                 <Loader2 size={18} className="isim-spin" style={{ flexShrink: 0 }} />
-                <span>Evaluando respuestas por criterio...</span>
+                <span>Analizando respuestas...</span>
               </div>
             )}
             {processingStep >= 3 && (
@@ -267,7 +560,7 @@ Scoring criteria:
         </div>
       )}
 
-      {/* ═══════════════ RESULT ═══════════════ */}
+      {/* ═══════════ SCREEN 6: RESULT ═══════════ */}
       {phase === 'result' && result && (
         <div className="isim-result">
           {/* Green banner */}
@@ -278,11 +571,11 @@ Scoring criteria:
 
           {/* Score */}
           <div className="isim-score-block">
-            <span className="isim-score-number">{result.score}</span>
+            <span className="isim-score-number">{result.scoreGlobal ?? result.score ?? '—'}</span>
             <span className="isim-score-label">puntuación</span>
           </div>
 
-          {/* Verdict badge */}
+          {/* Verdict */}
           {(() => {
             const vs = verdictStyle(result.verdict);
             return (
@@ -298,7 +591,72 @@ Scoring criteria:
           {/* Summary */}
           <p className="isim-summary">{result.summary}</p>
 
-          {/* Highlights */}
+          {/* ── SKILL SCORES ── */}
+          {skillDimensions.filter(s => s.enabled !== false).length > 0 && result.skillScores && (
+            <div style={{ width: '100%', maxWidth: 560 }}>
+              <div className="isim-section-title">Requisitos del puesto</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {skillDimensions.filter(s => s.enabled !== false).map(skill => {
+                  const sc = result.skillScores[skill.key];
+                  const score = sc?.score ?? 0;
+                  const color = barColor(score);
+                  return (
+                    <div key={skill.key} className="isim-skill-row">
+                      <div className="isim-skill-header">
+                        <span className="isim-skill-label">{skill.label}</span>
+                        <span className="isim-skill-score">{score}/10</span>
+                      </div>
+                      <div className="isim-skill-bar-bg">
+                        <div
+                          className={`isim-skill-bar-fill isim-skill-bar-fill--${color}`}
+                          style={{ width: `${score * 10}%` }}
+                        />
+                      </div>
+                      {sc?.justification && (
+                        <span className="isim-skill-justification">{sc.justification}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ── RELIABILITY SCORES ── */}
+          {reliabilityDimensions.filter(r => r.enabled !== false).length > 0 && result.reliabilityScores && (
+            <div style={{ width: '100%', maxWidth: 560 }}>
+              <div className="isim-section-title">Indicadores de idoneidad</div>
+              <div className="isim-eu-notice">
+                <AlertTriangle size={12} /> No analiza voz · EU AI Act Art.5
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {reliabilityDimensions.filter(r => r.enabled !== false).map(ind => {
+                  const sc = result.reliabilityScores[ind.key];
+                  const score = sc?.score ?? 0;
+                  const color = barColor(score);
+                  return (
+                    <div key={ind.key} className="isim-skill-row">
+                      <div className="isim-skill-header">
+                        <span className="isim-skill-label">{ind.label}</span>
+                        <span className="isim-skill-score">{score}/10</span>
+                      </div>
+                      <div className="isim-skill-bar-bg">
+                        <div
+                          className={`isim-skill-bar-fill isim-skill-bar-fill--${color}`}
+                          style={{ width: `${score * 10}%` }}
+                        />
+                      </div>
+                      {sc?.justification && (
+                        <span className="isim-skill-justification">{sc.justification}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Fallback: highlights/concerns for old-format results */}
           {result.highlights?.length > 0 && (
             <div className="isim-list-block">
               {result.highlights.map((h, i) => (
@@ -309,8 +667,6 @@ Scoring criteria:
               ))}
             </div>
           )}
-
-          {/* Concerns */}
           {result.concerns?.length > 0 && (
             <div className="isim-list-block">
               {result.concerns.map((c, i) => (
@@ -325,7 +681,7 @@ Scoring criteria:
           {/* Recommendation */}
           {result.recommendation && (
             <div className="isim-recommendation">
-              <Info size={16} style={{ color: 'var(--blue)', flexShrink: 0 }} />
+              <Info size={14} style={{ color: 'var(--blue)', flexShrink: 0 }} />
               <span>{result.recommendation}</span>
             </div>
           )}
@@ -336,19 +692,17 @@ Scoring criteria:
               className="isim-collapsible-toggle"
               onClick={() => setTranscriptOpen(o => !o)}
             >
-              <span>Ver transcript completo</span>
-              {transcriptOpen
-                ? <ChevronUp size={16} />
-                : <ChevronDown size={16} />}
+              <span>{transcriptOpen ? 'Ocultar transcript' : 'Ver transcript completo'}</span>
+              {transcriptOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
             {transcriptOpen && (
               <div className="isim-transcript isim-transcript-result">
-                {transcript.map((turn, i) => (
-                  <div key={i} className={`isim-turn isim-turn-${turn.role}`}>
+                {transcript.filter(t => t.role !== 'system').map((turn, i) => (
+                  <div key={i} className={`isim-turn isim-turn-${turn.role === 'ana' ? 'ana' : 'user'}`}>
                     <span className="isim-turn-label">
                       {turn.role === 'ana' ? 'Ana' : 'Tú'}
                     </span>
-                    <div className={`isim-bubble isim-bubble-${turn.role}`}>
+                    <div className={`isim-bubble isim-bubble-${turn.role === 'ana' ? 'ana' : 'user'}`}>
                       {turn.text}
                     </div>
                   </div>
@@ -357,13 +711,18 @@ Scoring criteria:
             )}
           </div>
 
-          {/* Reset button */}
-          <button className="btn btn-ghost isim-reset-btn" onClick={resetToIdle}>
+          {/* Reset */}
+          <button
+            className="btn"
+            style={{ border: '1.5px solid var(--blue)', color: 'var(--blue)', background: 'transparent', padding: '10px 28px', marginTop: 4 }}
+            onClick={resetAll}
+          >
             Nueva simulación
           </button>
         </div>
       )}
 
+      {/* ═══════════ STYLES ═══════════ */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap');
 
@@ -390,12 +749,12 @@ Scoring criteria:
         .isim-avatar-lg { width: 64px; height: 64px; font-size: 26px; }
         .isim-avatar-sm { width: 40px; height: 40px; font-size: 16px; }
         .isim-avatar-pulse {
-          animation: pulse-ring 1.4s ease-out infinite;
+          animation: pulseRing 1.5s ease-out infinite;
         }
-        @keyframes pulse-ring {
-          0%   { box-shadow: 0 0 0 0   rgba(15,32,68,0.35); }
-          70%  { box-shadow: 0 0 0 16px rgba(15,32,68,0.0); }
-          100% { box-shadow: 0 0 0 0   rgba(15,32,68,0.0); }
+        @keyframes pulseRing {
+          0%   { box-shadow: 0 0 0 0   rgba(0,38,100,0.35); }
+          70%  { box-shadow: 0 0 0 20px rgba(0,38,100,0); }
+          100% { box-shadow: 0 0 0 0   rgba(0,38,100,0); }
         }
 
         .isim-ana-label {
@@ -408,6 +767,126 @@ Scoring criteria:
           font-size: 13px;
           font-weight: 600;
           color: var(--text-2);
+        }
+
+        /* ── MODE SELECTOR ── */
+        .isim-mode-selector {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 24px;
+          padding: 32px 0;
+          width: 100%;
+        }
+        .isim-mode-selector-title {
+          font-size: 24px;
+          font-weight: 700;
+          color: var(--navy);
+          margin: 0;
+        }
+        .isim-mode-selector-sub {
+          font-size: 14px;
+          color: var(--text-3);
+          margin: 0;
+        }
+        .isim-mode-cards {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+          width: 100%;
+          max-width: 560px;
+        }
+        .isim-mode-card {
+          background: var(--bg-card);
+          border: 1.5px solid var(--border);
+          border-radius: var(--radius-lg);
+          padding: 24px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 12px;
+          cursor: pointer;
+          transition: border-color 0.15s;
+          position: relative;
+        }
+        .isim-mode-card:hover { border-color: var(--blue); }
+        .isim-mode-card-badge {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          font-size: 10px;
+          font-weight: 600;
+          padding: 2px 8px;
+          border-radius: 10px;
+          background: var(--green-bg);
+          color: var(--green);
+          border: 1px solid var(--green);
+        }
+        .isim-mode-card-title {
+          font-size: 16px;
+          font-weight: 700;
+          color: var(--navy);
+          margin: 0;
+        }
+        .isim-mode-card-desc {
+          font-size: 13px;
+          color: var(--text-2);
+          line-height: 1.5;
+          margin: 0;
+        }
+        .isim-mode-card-note {
+          font-size: 11px;
+          color: var(--text-3);
+          margin: 0;
+        }
+
+        /* ── BACK / NAV ── */
+        .isim-back-btn {
+          background: none;
+          border: none;
+          color: var(--text-3);
+          font-size: 13px;
+          cursor: pointer;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          align-self: flex-start;
+        }
+        .isim-back-btn:hover { color: var(--text-2); }
+
+        /* ── JOB CARDS ── */
+        .isim-job-cards {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          width: 100%;
+          max-width: 480px;
+        }
+        .isim-job-card {
+          background: var(--bg-card);
+          border: 1.5px solid var(--border);
+          border-radius: var(--radius-lg);
+          padding: 16px 20px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          transition: border-color 0.15s;
+          text-align: left;
+        }
+        .isim-job-card:hover { border-color: var(--blue); }
+        .isim-mini-badge {
+          font-size: 10px;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 6px;
+          background: var(--bg-page);
+          color: var(--text-3);
+          border: 1px solid var(--border);
+          white-space: nowrap;
         }
 
         /* ── IDLE ── */
@@ -436,6 +915,20 @@ Scoring criteria:
           padding: 10px 28px;
           font-size: 15px;
         }
+        .isim-info-preview {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          background: var(--blue-pale);
+          border-left: 3px solid var(--blue);
+          border-radius: var(--radius);
+          padding: 10px 14px;
+          font-size: 12px;
+          color: var(--text-2);
+          line-height: 1.5;
+          max-width: 360px;
+          text-align: left;
+        }
 
         /* ── ROOM ── */
         .isim-room {
@@ -448,6 +941,49 @@ Scoring criteria:
           display: flex;
           align-items: center;
           gap: 10px;
+        }
+        .isim-part-badge {
+          font-size: 11px;
+          font-weight: 600;
+          padding: 2px 10px;
+          border-radius: 10px;
+          background: var(--blue-pale);
+          color: var(--blue);
+          border: 1px solid var(--blue);
+          margin-left: 8px;
+        }
+
+        /* ── Status indicator ── */
+        .isim-status-indicator {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 12px;
+          color: var(--text-2);
+        }
+        .isim-status-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+        .isim-status-dot--active { background: var(--green); animation: pulse 1.5s infinite; }
+        .isim-status-dot--speaking { background: var(--navy); animation: pulse 1.5s infinite; }
+        .isim-status-dot--idle { background: var(--border); }
+
+        /* ── Part banners ── */
+        .isim-part-banner {
+          width: 100%;
+          background: var(--blue-pale);
+          border-left: 3px solid var(--blue);
+          border-radius: var(--radius);
+          padding: 8px 14px;
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--blue);
+          display: flex;
+          align-items: center;
+          gap: 8px;
         }
 
         /* ── Transcript ── */
@@ -592,7 +1128,7 @@ Scoring criteria:
         }
         .isim-score-number {
           font-family: 'IBM Plex Mono', monospace;
-          font-size: 64px;
+          font-size: 72px;
           font-weight: 700;
           color: var(--navy);
           line-height: 1;
@@ -606,7 +1142,7 @@ Scoring criteria:
         .isim-verdict-badge {
           font-size: 14px;
           font-weight: 700;
-          padding: 6px 18px;
+          padding: 6px 20px;
           border-radius: 20px;
           border: 1.5px solid;
         }
@@ -618,6 +1154,73 @@ Scoring criteria:
           max-width: 560px;
           margin: 0;
         }
+
+        /* ── Skill/Reliability scores ── */
+        .isim-section-title {
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--text-3);
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          margin-bottom: 12px;
+        }
+        .isim-skill-row {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          width: 100%;
+        }
+        .isim-skill-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .isim-skill-label {
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--text-1);
+        }
+        .isim-skill-score {
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--navy);
+        }
+        .isim-skill-bar-bg {
+          height: 6px;
+          background: var(--bg-page);
+          border-radius: 3px;
+          width: 100%;
+        }
+        .isim-skill-bar-fill {
+          height: 6px;
+          border-radius: 3px;
+          transition: width 0.6s ease;
+        }
+        .isim-skill-bar-fill--green { background: var(--green); }
+        .isim-skill-bar-fill--amber { background: var(--yellow); }
+        .isim-skill-bar-fill--red { background: var(--red); }
+        .isim-skill-justification {
+          font-size: 11px;
+          color: var(--text-3);
+          font-style: italic;
+          line-height: 1.4;
+        }
+        .isim-eu-notice {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 11px;
+          font-weight: 600;
+          padding: 3px 10px;
+          border-radius: 10px;
+          background: var(--yellow-bg);
+          color: var(--yellow);
+          border: 1px solid var(--yellow);
+          margin-bottom: 12px;
+        }
+
+        /* ── Lists ── */
         .isim-list-block {
           display: flex;
           flex-direction: column;
@@ -667,10 +1270,14 @@ Scoring criteria:
           transition: background 0.15s;
         }
         .isim-collapsible-toggle:hover { background: var(--bg); }
-        .isim-reset-btn {
-          margin-top: 4px;
-          padding: 10px 28px;
-          font-size: 14px;
+
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.4; }
+        }
+
+        @media (max-width: 600px) {
+          .isim-mode-cards { grid-template-columns: 1fr; }
         }
       `}</style>
     </div>
