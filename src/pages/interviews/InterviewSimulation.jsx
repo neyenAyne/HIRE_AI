@@ -80,6 +80,7 @@ export default function InterviewSimulation() {
 
   const transcriptEndRef = useRef(null);
   const inputRef = useRef(null);
+  const currentQuestionRef = useRef(0);
 
   /* ── realtime hook ── */
   const realtime = useRealtimeInterview({
@@ -109,6 +110,11 @@ export default function InterviewSimulation() {
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcript, partBanners]);
+
+  /* ── keep question ref in sync ── */
+  useEffect(() => {
+    currentQuestionRef.current = currentQuestion;
+  }, [currentQuestion]);
 
   /* ── focus input in text mode ── */
   useEffect(() => {
@@ -155,9 +161,10 @@ export default function InterviewSimulation() {
   /* ── TEXT MODE: interview flow ── */
   function startTextInterview() {
     const firstQ = questions[0]?.text || securityQuestions[0].text;
-    setTranscript([{ role: 'ana', text: firstQ, part: 1 }]);
-    setCurrentQuestion(0);
     setCurrentPart(1);
+    setCurrentQuestion(0);
+    currentQuestionRef.current = 0;
+    setTranscript([{ role: 'ana', text: firstQ, part: 1 }]);
     setResult(null);
     setTranscriptOpen(false);
     setInputText('');
@@ -179,7 +186,7 @@ export default function InterviewSimulation() {
     const text = inputText.trim();
     if (!text) return;
 
-    const answered = currentQuestion;
+    const answered = currentQuestionRef.current;
     setTranscript(prev => [...prev, { role: 'user', text }]);
     setInputText('');
 
@@ -205,6 +212,7 @@ export default function InterviewSimulation() {
           if (totalSkills > 0) {
             setCurrentPart(2);
             setCurrentQuestion(0);
+            currentQuestionRef.current = 0;
             setTimeout(() => {
               const skillQ = `Cuéntame sobre tu experiencia en ${enabledSkills[0].label.toLowerCase()}. ${enabledSkills[0].description || ''}`;
               setTranscript(prev => [...prev, { role: 'ana', text: skillQ, part: 2 }]);
@@ -212,6 +220,7 @@ export default function InterviewSimulation() {
           } else if (totalIndicators > 0) {
             setCurrentPart(3);
             setCurrentQuestion(0);
+            currentQuestionRef.current = 0;
             setTimeout(() => {
               const indQ = `Hablemos de ${enabledIndicators[0].label.toLowerCase()}. ${enabledIndicators[0].description || ''}`;
               setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
@@ -240,6 +249,7 @@ export default function InterviewSimulation() {
           if (totalIndicators > 0) {
             setCurrentPart(3);
             setCurrentQuestion(0);
+            currentQuestionRef.current = 0;
             setTimeout(() => {
               const indQ = `Hablemos de ${enabledIndicators[0].label.toLowerCase()}. ${enabledIndicators[0].description || ''}`;
               setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
@@ -305,6 +315,7 @@ export default function InterviewSimulation() {
     setProcessingStep(0);
     setCurrentPart(0);
     setCurrentQuestion(0);
+    currentQuestionRef.current = 0;
     setTranscriptOpen(false);
     setPartBanners([]);
     setInputText('');
