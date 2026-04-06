@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   CheckCircle, AlertTriangle, Info, Loader2,
   ChevronDown, ChevronUp, Send, MessageSquare, Mic,
-  ArrowLeft
+  ArrowLeft, StopCircle
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useRealtimeInterview } from '../../hooks/useRealtimeInterview';
@@ -77,6 +77,7 @@ export default function InterviewSimulation() {
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [processingStep, setProcessingStep] = useState(0);
   const [partBanners, setPartBanners] = useState([]);
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
 
   const transcriptEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -149,6 +150,7 @@ export default function InterviewSimulation() {
         return r.json();
       })
       .then(data => {
+        saveToHistory(data, currentTranscript, currentJobId, mode);
         setResult(data);
         setPhase('result');
       })
@@ -195,12 +197,14 @@ export default function InterviewSimulation() {
             const rawText = data.content[0].text;
             const cleanText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
             const parsed = JSON.parse(cleanText);
+            saveToHistory(parsed, currentTranscript, currentJobId, mode);
             setResult(parsed);
             setPhase('result');
           } else {
             throw new Error('Anthropic API failed');
           }
         } catch {
+          saveToHistory(FALLBACK_RESULT, currentTranscript, currentJobId, mode);
           setResult(FALLBACK_RESULT);
           setPhase('result');
         }
@@ -361,6 +365,53 @@ export default function InterviewSimulation() {
     }
   }
 
+  /* ── END INTERVIEW EARLY ── */
+  function confirmEnd() {
+    if (mode === 'voice') realtime.disconnect();
+
+    const partsCompleted = currentPart - 1;
+    const partsNote = partsCompleted === 0
+      ? 'Nota: Solo se completó la introducción.'
+      : partsCompleted === 1
+      ? 'Nota: Solo se completó la Parte 1 (preguntas base). Partes 2 y 3 sin evaluar.'
+      : partsCompleted === 2
+      ? 'Nota: Se completaron Partes 1 y 2. Parte 3 (indicadores de idoneidad) sin evaluar.'
+      : 'Entrevista completada.';
+
+    setTranscript(prev => [...prev, { role: 'system', text: partsNote }]);
+    setConfirmingEnd(false);
+    setPhase('processing');
+  }
+
+  function cancelEnd() {
+    setConfirmingEnd(false);
+  }
+
+  /* ── SAVE TO HISTORY ── */
+  function saveToHistory(resultData, transcriptData, savedJobId, savedMode) {
+    try {
+      const history = JSON.parse(localStorage.getItem('recruitai_sim_history') || '[]');
+      const entry = {
+        id: 'sim-' + Date.now(),
+        timestamp: new Date().toISOString(),
+        jobId: savedJobId,
+        mode: savedMode,
+        scoreGlobal: resultData.scoreGlobal ?? resultData.score ?? 0,
+        verdict: resultData.verdict,
+        summary: resultData.summary,
+        recommendation: resultData.recommendation,
+        skillScores: resultData.skillScores || {},
+        reliabilityScores: resultData.reliabilityScores || {},
+        transcript: transcriptData.filter(t => t.role !== 'system'),
+        partsCompleted: currentPart,
+      };
+      history.unshift(entry);
+      localStorage.setItem('recruitai_sim_history', JSON.stringify(history.slice(0, 50)));
+    } catch (err) {
+      console.error('Could not save to history:', err);
+    }
+  }
+
   /* ── RESET ── */
   function resetAll() {
     setMode('selector');
@@ -375,6 +426,7 @@ export default function InterviewSimulation() {
     setTranscriptOpen(false);
     setPartBanners([]);
     setInputText('');
+    setConfirmingEnd(false);
   }
 
   /* ══════════════════════════════════════════════
@@ -526,6 +578,20 @@ export default function InterviewSimulation() {
             <div ref={transcriptEndRef} />
           </div>
 
+          <div className="isim-end-row">
+            {!confirmingEnd ? (
+              <button className="isim-end-btn" onClick={() => setConfirmingEnd(true)}>
+                <StopCircle size={14} /> Finalizar entrevista
+              </button>
+            ) : (
+              <>
+                <span style={{ fontSize: 12, color: 'var(--text-2)' }}>¿Finalizar ahora?</span>
+                <button className="isim-end-btn" onClick={confirmEnd}>Sí, finalizar</button>
+                <button className="isim-end-btn" style={{ color: 'var(--text-3)', borderColor: 'var(--border)' }} onClick={cancelEnd}>Cancelar</button>
+              </>
+            )}
+          </div>
+
           <div className="isim-input-row">
             <input
               ref={inputRef}
@@ -594,6 +660,20 @@ export default function InterviewSimulation() {
               </div>
             ))}
             <div ref={transcriptEndRef} />
+          </div>
+
+          <div className="isim-end-row">
+            {!confirmingEnd ? (
+              <button className="isim-end-btn" onClick={() => setConfirmingEnd(true)}>
+                <StopCircle size={14} /> Finalizar entrevista
+              </button>
+            ) : (
+              <>
+                <span style={{ fontSize: 12, color: 'var(--text-2)' }}>¿Finalizar ahora?</span>
+                <button className="isim-end-btn" onClick={confirmEnd}>Sí, finalizar</button>
+                <button className="isim-end-btn" style={{ color: 'var(--text-3)', borderColor: 'var(--border)' }} onClick={cancelEnd}>Cancelar</button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1342,6 +1422,26 @@ export default function InterviewSimulation() {
           0%, 100% { opacity: 1; }
           50% { opacity: 0.4; }
         }
+
+        /* ── End interview ── */
+        .isim-end-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .isim-end-btn {
+          border: 1.5px solid var(--red);
+          color: var(--red);
+          background: transparent;
+          font-size: 13px;
+          padding: 6px 16px;
+          border-radius: var(--radius);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .isim-end-btn:hover { background: #FEF2F2; }
 
         @media (max-width: 600px) {
           .isim-mode-cards { grid-template-columns: 1fr; }
