@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   CheckCircle, AlertTriangle, Info, Loader2,
   ChevronDown, ChevronUp, Send, MessageSquare, Mic,
-  ArrowLeft, StopCircle, AlertCircle
+  ArrowLeft, StopCircle, AlertCircle, ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useRealtimeInterview } from '../../hooks/useRealtimeInterview';
@@ -41,6 +41,16 @@ function getJobs() {
 
 function countUserAnswers(t) {
   return t.filter(turn => turn.role === 'user').length;
+}
+
+function getTotalQuestions(cfg) {
+  const base = cfg?.questions?.length || 5;
+  const skills = cfg?.skillDimensions?.filter(s => s.enabled !== false).length || 0;
+  const indicators = cfg?.reliabilityDimensions?.filter(r => r.enabled !== false).length || 0;
+  return base + skills + indicators;
+}
+function getEstimatedMinutes(totalQ) {
+  return Math.round(totalQ * 1.5);
 }
 
 function AnaAvatar({ size = 40, pulse = false }) {
@@ -502,19 +512,24 @@ export default function InterviewSimulation() {
           <div className="isim-job-cards">
             {availableJobs.map(job => {
               const cfg = getJobConfig(job.id);
-              const nQuestions = cfg?.questions?.length || getQuestionsForJob(job.id).length;
-              const nSkills = cfg?.skillDimensions?.filter(s => s.enabled !== false).length || 0;
-              const nIndicators = cfg?.reliabilityDimensions?.filter(r => r.enabled !== false).length || 0;
+              const totalQ = getTotalQuestions(cfg);
               return (
                 <div key={job.id} className="isim-job-card" onClick={() => setJobId(job.id)}>
-                  <div>
-                    <div style={{ fontWeight: 600, color: 'var(--navy)', fontSize: 14 }}>{job.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>{job.location}</div>
+                  <div className="isim-job-card-main">
+                    <div className="isim-job-card-title">{job.title}</div>
+                    <div className="isim-job-card-location">{job.location}</div>
                   </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <span className="isim-mini-badge">{nQuestions} preg</span>
-                    <span className="isim-mini-badge">{nSkills} comp</span>
-                    <span className="isim-mini-badge">{nIndicators} ind</span>
+                  <div className="isim-job-card-meta">
+                    <div className="isim-job-card-stat">
+                      <span className="isim-job-card-stat-num">{totalQ}</span>
+                      <span className="isim-job-card-stat-label">preguntas</span>
+                    </div>
+                    <div className="isim-job-card-divider" />
+                    <div className="isim-job-card-stat">
+                      <span className="isim-job-card-stat-num">~{getEstimatedMinutes(totalQ)}</span>
+                      <span className="isim-job-card-stat-label">minutos</span>
+                    </div>
+                    <ChevronRight size={16} style={{ color: 'var(--text-3)', flexShrink: 0 }} />
                   </div>
                 </div>
               );
@@ -1075,25 +1090,24 @@ export default function InterviewSimulation() {
           background: var(--bg-card);
           border: 1.5px solid var(--border);
           border-radius: var(--radius-lg);
-          padding: 16px 20px;
+          padding: 20px 24px;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          transition: border-color 0.15s;
+          gap: 16px;
+          transition: border-color 0.15s, box-shadow 0.15s;
           text-align: left;
         }
-        .isim-job-card:hover { border-color: var(--blue); }
-        .isim-mini-badge {
-          font-size: 10px;
-          font-weight: 600;
-          padding: 2px 6px;
-          border-radius: 6px;
-          background: var(--bg-page);
-          color: var(--text-3);
-          border: 1px solid var(--border);
-          white-space: nowrap;
-        }
+        .isim-job-card:hover { border-color: var(--blue); box-shadow: 0 4px 16px rgba(16,50,207,0.08); }
+        .isim-job-card-main { flex: 1; }
+        .isim-job-card-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+        .isim-job-card-location { font-size: 12px; color: var(--text-3); }
+        .isim-job-card-meta { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+        .isim-job-card-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .isim-job-card-stat-num { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; color: var(--navy); line-height: 1; }
+        .isim-job-card-stat-label { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+        .isim-job-card-divider { width: 1px; height: 32px; background: var(--border); }
 
         /* ── IDLE ── */
         .isim-idle {
