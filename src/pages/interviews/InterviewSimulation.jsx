@@ -578,6 +578,9 @@ export default function InterviewSimulation() {
             <ArrowLeft size={14} /> Cambiar puesto
           </button>
 
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-3)', marginBottom: 8 }}>
+            {availableJobs.find(j => j.id === jobId)?.title}
+          </p>
           <AnaAvatar size={64} />
           <p className="isim-ana-label">Ana · Asistente EULEN</p>
           <h2 className="isim-idle-title">Entrevista lista para comenzar</h2>
@@ -585,6 +588,9 @@ export default function InterviewSimulation() {
           <p className="isim-idle-sub">
             {questions.length} preguntas base · {skillDimensions.filter(s => s.enabled !== false).length} competencias · {reliabilityDimensions.filter(r => r.enabled !== false).length} indicadores
           </p>
+          <span style={{ fontSize: 11, padding: '2px 10px', borderRadius: 10, background: 'var(--blue-pale)', color: 'var(--blue)', border: '1px solid var(--blue)' }}>
+            Modo: {mode === 'text' ? 'Escrita' : 'Voz con Ana'}
+          </span>
 
           {jobConfig?.hrContext && (
             <div className="isim-info-preview">
@@ -623,6 +629,9 @@ export default function InterviewSimulation() {
             <AnaAvatar size={40} />
             <span className="isim-ana-label-sm">Ana · Asistente EULEN</span>
             <span className="isim-part-badge">Parte {currentPart} de 3</span>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 4 }}>
+            Parte {currentPart} de 3 · Pregunta {currentQuestion + 1}
           </div>
 
           <div className="isim-transcript">
@@ -771,20 +780,23 @@ export default function InterviewSimulation() {
             {processingStep >= 1 && (
               <div className="isim-proc-step">
                 <CheckCircle size={18} style={{ color: 'var(--green)', flexShrink: 0 }} />
-                <span>Entrevista completada</span>
+                <span>Entrevista registrada</span>
               </div>
             )}
             {processingStep >= 2 && (
               <div className="isim-proc-step">
                 <Loader2 size={18} className="isim-spin" style={{ flexShrink: 0 }} />
-                <span>Analizando respuestas...</span>
+                <span>Analizando respuestas con IA...</span>
               </div>
             )}
             {processingStep >= 3 && (
-              <div className="isim-proc-step">
-                <Loader2 size={18} className="isim-spin" style={{ flexShrink: 0 }} />
-                <span>Generando informe de selección...</span>
-              </div>
+              <>
+                <div className="isim-proc-step">
+                  <Loader2 size={18} className="isim-spin" style={{ flexShrink: 0 }} />
+                  <span>Generando informe de selección...</span>
+                </div>
+                <p style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 8 }}>Esto puede tardar unos segundos</p>
+              </>
             )}
           </div>
         </div>
@@ -839,24 +851,24 @@ export default function InterviewSimulation() {
             Entrevista completada
           </div>
 
-          {/* Score */}
-          <div className="isim-score-block">
-            <span className="isim-score-number">{result.scoreGlobal ?? result.score ?? '—'}</span>
-            <span className="isim-score-label">puntuación</span>
+          {/* Score card */}
+          <div className="isim-score-card">
+            <div className="isim-score-block">
+              <span className="isim-score-number">{result.scoreGlobal ?? result.score ?? '—'}</span>
+              <span className="isim-score-label">puntuación</span>
+            </div>
+            {(() => {
+              const vs = verdictStyle(result.verdict);
+              return (
+                <div
+                  className="isim-verdict-badge"
+                  style={{ background: vs.bg, color: vs.color, borderColor: vs.border }}
+                >
+                  {result.verdict}
+                </div>
+              );
+            })()}
           </div>
-
-          {/* Verdict */}
-          {(() => {
-            const vs = verdictStyle(result.verdict);
-            return (
-              <div
-                className="isim-verdict-badge"
-                style={{ background: vs.bg, color: vs.color, borderColor: vs.border }}
-              >
-                {result.verdict}
-              </div>
-            );
-          })()}
 
           {/* Summary */}
           <p className="isim-summary">{result.summary}</p>
@@ -1148,7 +1160,7 @@ export default function InterviewSimulation() {
           transition: border-color 0.15s;
           position: relative;
         }
-        .isim-mode-card:hover { border-color: var(--blue); }
+        .isim-mode-card:hover { border-color: var(--blue); box-shadow: 0 4px 20px rgba(16,50,207,0.10); }
         .isim-mode-card-badge {
           position: absolute;
           top: 12px;
@@ -1666,6 +1678,9 @@ export default function InterviewSimulation() {
         .isim-completion-bar-fill { height:6px; border-radius:3px; transition:width 0.6s ease; }
         .isim-completion-pct { font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:700; color:var(--text-1); min-width:72px; text-align:right; flex-shrink:0; }
         .isim-not-evaluated-banner { display:flex; align-items:flex-start; gap:8px; background:var(--bg-page); border:1px solid var(--border); border-radius:var(--radius); padding:12px 16px; font-size:13px; color:var(--text-3); width:100%; line-height:1.5; }
+
+        /* ── Score card ── */
+        .isim-score-card { background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-lg); padding:28px 40px; display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; max-width:320px; box-shadow:0 2px 12px rgba(0,0,0,0.06); }
 
         @media (max-width: 600px) {
           .isim-mode-cards { grid-template-columns: 1fr; }
