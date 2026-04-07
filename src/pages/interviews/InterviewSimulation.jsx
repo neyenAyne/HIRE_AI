@@ -650,26 +650,49 @@ export default function InterviewSimulation() {
 
       {/* ═══════════ SCREEN 4c: VOICE MODE ACTIVE ═══════════ */}
       {mode === 'voice' && phase === 'active' && (
-        <div className="isim-room">
-          <div className="isim-room-header">
-            <AnaAvatar size={40} />
-            <span className="isim-ana-label-sm">Ana · Asistente EULEN</span>
-            <span className="isim-part-badge">Parte {currentPart} de 3</span>
-            <div className="isim-status-indicator" style={{ marginLeft: 'auto' }}>
-              <span className={`isim-status-dot ${
-                realtime.status === 'ana_speaking' ? 'isim-status-dot--speaking' :
-                realtime.status === 'user_speaking' ? 'isim-status-dot--active' :
-                'isim-status-dot--idle'
-              }`} />
-              <span>
-                {realtime.status === 'ana_speaking' ? 'Ana está hablando' :
-                 realtime.status === 'user_speaking' ? 'Escuchando...' :
-                 'En llamada'}
-              </span>
-            </div>
-          </div>
+        <div className="isim-voice-container">
+          <span className="isim-part-badge" style={{ position: 'absolute', top: 0, right: 0 }}>
+            Parte {currentPart} de 3
+          </span>
 
-          <div className="isim-transcript">
+          {/* Top: speaker stage */}
+          {realtime.status === 'ana_speaking' ? (
+            <div className="isim-voice-stage isim-voice-stage--ana">
+              <div className="isim-voice-avatar isim-voice-avatar--ana">A</div>
+              <p className="isim-voice-name">Ana · Asistente EULEN</p>
+              <div className="isim-soundwave isim-soundwave--active">
+                {[0, 0.1, 0.2, 0.15, 0.05].map((delay, i) => (
+                  <div key={i} className="isim-bar" style={{ '--delay': delay + 's' }} />
+                ))}
+              </div>
+              <p className="isim-voice-status-label">Ana está hablando</p>
+            </div>
+          ) : realtime.status === 'user_speaking' ? (
+            <div className="isim-voice-stage isim-voice-stage--user">
+              <div className="isim-voice-avatar isim-voice-avatar--user">Tú</div>
+              <p className="isim-voice-name">Tú</p>
+              <div className="isim-soundwave isim-soundwave--listening">
+                {[0, 0.1, 0.2, 0.15, 0.05].map((delay, i) => (
+                  <div key={i} className="isim-bar" style={{ '--delay': delay + 's' }} />
+                ))}
+              </div>
+              <p className="isim-voice-status-label">Escuchando...</p>
+            </div>
+          ) : (
+            <div className="isim-voice-stage isim-voice-stage--idle">
+              <div className="isim-voice-avatar isim-voice-avatar--ana">A</div>
+              <p className="isim-voice-name">Ana · Asistente EULEN</p>
+              <div className="isim-soundwave">
+                {[0, 1, 2, 3, 4].map(i => (
+                  <div key={i} className="isim-bar isim-bar--idle" />
+                ))}
+              </div>
+              <p className="isim-voice-status-label" style={{ color: 'var(--text-3)' }}>En llamada</p>
+            </div>
+          )}
+
+          {/* Bottom: compact transcript */}
+          <div className="isim-transcript" style={{ maxHeight: 200, fontSize: 12 }}>
             {transcript.map((turn, i) => (
               turn.role === 'system' ? (
                 <div key={i} className="isim-part-banner">
@@ -680,18 +703,11 @@ export default function InterviewSimulation() {
                   <span className="isim-turn-label">
                     {turn.role === 'ana' ? 'Ana' : 'Tú'}
                   </span>
-                  <div className={`isim-bubble isim-bubble-${turn.role === 'ana' ? 'ana' : 'user'}`}>
+                  <div className={`isim-bubble isim-bubble-${turn.role === 'ana' ? 'ana' : 'user'}`} style={{ padding: '6px 10px', fontSize: 12 }}>
                     {turn.text}
                   </div>
                 </div>
               )
-            ))}
-            {partBanners.map(p => (
-              <div key={`banner-${p}`} className="isim-part-banner">
-                <CheckCircle size={14} />
-                {p === 1 && 'Parte 1 completada · Iniciando evaluación de competencias'}
-                {p === 2 && 'Parte 2 completada · Iniciando indicadores de idoneidad'}
-              </div>
             ))}
             <div ref={transcriptEndRef} />
           </div>
@@ -1521,6 +1537,24 @@ export default function InterviewSimulation() {
         .isim-incomplete-icon { color: var(--yellow); }
         .isim-incomplete-title { font-size:22px; font-weight:700; color:var(--navy); margin:0; }
         .isim-incomplete-desc { font-size:14px; color:var(--text-2); line-height:1.6; margin:0; max-width:400px; }
+
+        /* ── Voice UI ── */
+        .isim-voice-container { display:flex; flex-direction:column; gap:20px; width:100%; align-items:center; position:relative; }
+        .isim-voice-stage { display:flex; flex-direction:column; align-items:center; gap:12px; padding:32px 24px; width:100%; background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-lg); min-height:200px; justify-content:center; }
+        .isim-voice-stage--ana { border-color:var(--navy); background:#F8F9FF; }
+        .isim-voice-stage--user { border-color:var(--green); background:var(--green-bg); }
+        .isim-voice-stage--idle { border-color:var(--border); }
+        .isim-voice-avatar { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; color:white; flex-shrink:0; }
+        .isim-voice-avatar--ana { background:var(--navy); }
+        .isim-voice-avatar--user { background:var(--green); }
+        .isim-voice-name { font-size:14px; font-weight:600; color:var(--navy); margin:0; }
+        .isim-voice-status-label { font-size:13px; color:var(--text-2); margin:0; }
+        .isim-soundwave { display:flex; align-items:center; gap:4px; height:32px; }
+        .isim-bar { width:4px; border-radius:2px; background:var(--navy); height:8px; }
+        .isim-soundwave--active .isim-bar { animation:soundBar 0.8s ease-in-out infinite alternate; animation-delay:var(--delay); }
+        .isim-soundwave--listening .isim-bar { background:var(--green); animation:soundBar 0.6s ease-in-out infinite alternate; animation-delay:var(--delay); }
+        .isim-bar--idle { height:4px; background:var(--border); animation:none; }
+        @keyframes soundBar { 0% { height:4px; opacity:0.5; } 100% { height:28px; opacity:1; } }
 
         @media (max-width: 600px) {
           .isim-mode-cards { grid-template-columns: 1fr; }
