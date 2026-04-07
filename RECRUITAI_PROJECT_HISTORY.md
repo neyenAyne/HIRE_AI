@@ -1977,3 +1977,31 @@ End: response.output_item.done + response.audio_transcript.done → detectsEndMa
 - Entrevista termina automáticamente sin click
 - Scoring siempre aparece, incluso con transcript parcial
 - Animación de barras funciona durante toda la respuesta de Ana
+
+---
+
+## Sesión 7 abril 2026 (séptima parte) — subagentes Claude Code instalados
+
+### Subagentes globales (~/.claude/agents/)
+10 agentes VoltAgent (instalados previamente):
+frontend-developer, ui-designer, code-reviewer, debugger,
+performance-engineer, javascript-pro, qa-expert, accessibility-tester,
+refactoring-specialist, documentation-engineer
+
+### Plugins adicionales (~/.claude/agents-wshobson/)
+Fuente: github.com/wshobson/agents (74 plugins de producción)
+Incluye: frontend-mobile-development, backend-api-security, code-refactoring, etc.
+
+### Skills globales (~/.claude/skills/)
+- obra/superpowers (40.9k stars) — workflow completo SDLC con subagentes
+- vercel-labs/agent-skills — auditoría UX, React best practices
+
+### Subagentes de proyecto (.claude/agents/)
+Creados específicamente para Selekta IA:
+- selekta-voice-expert: OpenAI Realtime, WebRTC, Ana, transcript capture
+- selekta-ui-expert: Design system, CSS vars, screen architecture
+- selekta-scoring-expert: Claude API scoring, normalizeScores, job configs
+
+### CLAUDE.md creado
+Documenta contexto del proyecto, agentes disponibles, entorno de dev,
+archivos sagrados, y ejemplos de uso multi-agente.
