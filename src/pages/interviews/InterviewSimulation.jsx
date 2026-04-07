@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   CheckCircle, AlertTriangle, Info, Loader2,
   ChevronDown, ChevronUp, Send, MessageSquare, Mic,
@@ -139,14 +139,14 @@ export default function InterviewSimulation() {
     }, []),
   });
 
-  /* ── derived ── */
-  const jobConfig = jobId ? getJobConfig(jobId) : null;
-  const questions = jobConfig?.questions?.length > 0
+  /* ── derived (memoized to avoid re-parsing localStorage every render) ── */
+  const availableJobs = useMemo(() => getJobs(), []);
+  const jobConfig = useMemo(() => jobId ? getJobConfig(jobId) : null, [jobId]);
+  const questions = useMemo(() => jobConfig?.questions?.length > 0
     ? jobConfig.questions
-    : (jobId ? getQuestionsForJob(jobId) : []);
-  const skillDimensions = jobConfig?.skillDimensions || [];
-  const reliabilityDimensions = jobConfig?.reliabilityDimensions || [];
-  const availableJobs = getJobs();
+    : (jobId ? getQuestionsForJob(jobId) : []), [jobConfig, jobId]);
+  const skillDimensions = useMemo(() => jobConfig?.skillDimensions || [], [jobConfig]);
+  const reliabilityDimensions = useMemo(() => jobConfig?.reliabilityDimensions || [], [jobConfig]);
 
   /* ── auto-scroll transcript ── */
   useEffect(() => {
