@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   CheckCircle, AlertTriangle, Info, Loader2,
   ChevronDown, ChevronUp, Send, MessageSquare, Mic,
-  ArrowLeft, StopCircle, AlertCircle, ChevronRight
+  ArrowLeft, StopCircle, AlertCircle, ChevronRight, BookOpen, XCircle
 } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -755,10 +755,15 @@ export default function InterviewSimulation() {
             <ArrowLeft size={14} /> Cambiar puesto
           </button>
 
-          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-3)', marginBottom: 8 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'var(--navy)', color: 'white', fontSize: 11, fontWeight: 600, padding: '3px 12px', borderRadius: 12, marginBottom: 8 }}>
+            {mode === 'voice' && <Mic size={12} />}
+            {mode === 'text' ? 'Modo escrito' : 'Modo voz con Ana'}
+          </span>
+
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-3)', margin: 0 }}>
             {availableJobs.find(j => j.id === jobId)?.title}
           </p>
-          <AnaAvatar size={64} />
+          <AnaAvatar size={64} pulse />
           <p className="isim-ana-label">Ana · Asistente EULEN</p>
           <h2 className="isim-idle-title">Entrevista lista para comenzar</h2>
 
@@ -767,19 +772,17 @@ export default function InterviewSimulation() {
             const estMinIdle = Math.round(totalQIdle * 1.5);
             return <p className="isim-idle-sub">{totalQIdle} preguntas en total · ~{estMinIdle} min · 3 partes</p>;
           })()}
-          <span style={{ fontSize: 11, padding: '2px 10px', borderRadius: 10, background: 'var(--blue-pale)', color: 'var(--blue)', border: '1px solid var(--blue)' }}>
-            Modo: {mode === 'text' ? 'Escrita' : 'Voz con Ana'}
-          </span>
 
           {jobConfig?.hrContext && (
-            <div className="isim-info-preview">
-              <Info size={14} style={{ flexShrink: 0, color: 'var(--blue)' }} />
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: 'var(--bg-page)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '14px 16px', fontSize: 12, color: 'var(--text-2)', lineHeight: 1.5, maxWidth: 360, textAlign: 'left' }}>
+              <BookOpen size={14} style={{ flexShrink: 0, color: 'var(--text-3)', marginTop: 2 }} />
               <span>{jobConfig.hrContext}</span>
             </div>
           )}
 
           <button
             className="btn btn-primary isim-start-btn"
+            style={{ padding: '14px 40px', fontSize: 15, fontWeight: 700 }}
             onClick={mode === 'text' ? startTextInterview : startVoiceInterview}
           >
             Iniciar entrevista
@@ -891,7 +894,7 @@ export default function InterviewSimulation() {
                   {isUserSpeaking ? 'Tú' : 'A'}
                 </div>
                 <p className="isim-voice-name">
-                  {isUserSpeaking ? 'Tú' : 'Ana · Asistente EULEN'}
+                  {isUserSpeaking ? 'Candidato · Hablando...' : 'Ana · Asistente EULEN'}
                 </p>
                 <div className={`isim-soundwave ${
                   isAnaSpeaking ? 'isim-soundwave--active' :
@@ -927,16 +930,16 @@ export default function InterviewSimulation() {
             </div>
           ))}
 
-          <div className="isim-end-row">
+          <div className="isim-end-row" style={{ justifyContent: 'flex-end' }}>
             {!confirmingEnd ? (
-              <button className="isim-end-btn" onClick={() => setConfirmingEnd(true)}>
-                <StopCircle size={14} /> Finalizar entrevista
+              <button className="isim-end-btn" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => setConfirmingEnd(true)}>
+                <StopCircle size={12} /> Finalizar
               </button>
             ) : (
               <>
                 <span style={{ fontSize: 12, color: 'var(--text-2)' }}>¿Finalizar ahora?</span>
-                <button className="isim-end-btn" onClick={confirmEnd}>Sí, finalizar</button>
-                <button className="isim-end-btn" style={{ color: 'var(--text-3)', borderColor: 'var(--border)' }} onClick={cancelEnd}>Cancelar</button>
+                <button className="isim-end-btn" style={{ fontSize: 12, padding: '6px 12px' }} onClick={confirmEnd}>Sí</button>
+                <button className="isim-end-btn" style={{ fontSize: 12, padding: '6px 12px', color: 'var(--text-3)', borderColor: 'var(--border)' }} onClick={cancelEnd}>No</button>
               </>
             )}
           </div>
@@ -1023,15 +1026,36 @@ export default function InterviewSimulation() {
       {/* ═══════════ SCREEN 6: RESULT ═══════════ */}
       {phase === 'result' && result && !result.incomplete && (
         <div className="isim-result">
-          {/* Green banner */}
-          <div className="isim-result-banner">
-            <CheckCircle size={18} style={{ flexShrink: 0 }} />
-            Entrevista completada
-          </div>
+          {/* Contextual banner based on verdict */}
+          {(() => {
+            const v = result.verdict;
+            const sc = result.scoreGlobal ?? result.score ?? 0;
+            if (v === 'Aprobado' || sc >= 70) return (
+              <div className="isim-result-banner" style={{ background: 'var(--green-bg)', color: 'var(--green)', borderColor: 'var(--green)' }}>
+                <CheckCircle size={18} style={{ flexShrink: 0 }} />
+                Entrevista completada
+              </div>
+            );
+            if (v === 'Revisar' || sc >= 50) return (
+              <div className="isim-result-banner" style={{ background: 'var(--yellow-bg)', color: 'var(--yellow)', borderColor: 'var(--yellow)' }}>
+                <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                Entrevista completada — revisar
+              </div>
+            );
+            return (
+              <div className="isim-result-banner" style={{ background: 'var(--red-bg)', color: 'var(--red)', borderColor: 'var(--red)' }}>
+                <XCircle size={18} style={{ flexShrink: 0 }} />
+                Entrevista completada — candidato no continúa
+              </div>
+            );
+          })()}
 
           {/* Score card */}
           <div className="isim-score-card">
-            <span className="isim-score-number">{displayScore}</span>
+            <span className="isim-score-number" style={{
+              color: (result.scoreGlobal ?? result.score ?? 0) >= 70 ? 'var(--green)' :
+                     (result.scoreGlobal ?? result.score ?? 0) >= 50 ? 'var(--yellow)' : 'var(--red)'
+            }}>{displayScore}</span>
             <span className="isim-score-label">puntuación global</span>
             {result.verdict && (() => {
               const vs = verdictStyle(result.verdict);
@@ -1694,13 +1718,13 @@ export default function InterviewSimulation() {
           color: var(--navy);
         }
         .isim-skill-bar-bg {
-          height: 6px;
+          height: 8px;
           background: var(--bg-page);
-          border-radius: 3px;
+          border-radius: 4px;
           width: 100%;
         }
         .isim-skill-bar-fill {
-          height: 6px;
+          height: 8px;
           border-radius: 3px;
           transition: width 0.6s ease;
         }
@@ -1821,8 +1845,8 @@ export default function InterviewSimulation() {
         /* ── Voice UI ── */
         .isim-voice-container { display:flex; flex-direction:column; gap:20px; width:100%; align-items:center; position:relative; }
         .isim-voice-stage { display:flex; flex-direction:column; align-items:center; gap:12px; padding:32px 24px; width:100%; background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-lg); min-height:200px; justify-content:center; }
-        .isim-voice-stage--ana { border-color:var(--navy); background:#F8F9FF; }
-        .isim-voice-stage--user { border-color:var(--green); background:var(--green-bg); }
+        .isim-voice-stage--ana { border-color:var(--navy); background:white; }
+        .isim-voice-stage--user { border-color:var(--green); background:white; }
         .isim-voice-stage--idle { border-color:var(--border); }
         .isim-voice-avatar { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; color:white; flex-shrink:0; }
         .isim-voice-avatar--ana { background:var(--navy); }
@@ -1834,7 +1858,7 @@ export default function InterviewSimulation() {
         .isim-soundwave--active .isim-bar { animation:soundBar 0.8s ease-in-out infinite alternate; animation-delay:var(--delay); }
         .isim-soundwave--listening .isim-bar { background:var(--green); animation:soundBar 0.6s ease-in-out infinite alternate; animation-delay:var(--delay); }
         .isim-bar--idle { height:4px; background:var(--border); animation:none; }
-        @keyframes soundBar { 0% { height:4px; opacity:0.5; } 100% { height:28px; opacity:1; } }
+        @keyframes soundBar { 0% { height:4px; opacity:0.5; } 100% { height:36px; opacity:1; } }
 
         /* ── Completion summary ── */
         .isim-completion-summary { width:100%; max-width:560px; background:var(--bg-page); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px 20px; }
