@@ -2111,3 +2111,20 @@ saveToHistory retorna boolean, addToast('success') en 3 paths de resultado
 4. 3-4 respuestas → score aparece con contador animado
 5. Toast "guardado" → "Ver perfil actualizado"
 6. Perfil muestra score + recomendación + stage = Entrevistado
+
+---
+
+## Sesión 7 abril 2026 (decimotercera parte) — Dashboard restyling
+
+### Problema
+Dashboard tenía colores inconsistentes: valores KPI en navy/blue/amber/green,
+iconos con gradientes coloreados, card warn con fondo amarillo entero.
+
+### Solución
+- Todos los valores KPI: navy 28px IBM Plex Mono, sin variación de color
+- Iconos: lucide-react flat, color var(--text-3), sin fondo wrapper
+- Cards homogéneas: blanco, 1.5px border, solo urgent=border-left amber
+- Header con separador border-bottom
+- Chart panels: 1.5px border, chart-title 700 weight
+- ROI strip marginBottom 20px
+- Eliminadas: kpi-card--warn, kpi-value--warn/ok, kpi-icon--urgent/ok
