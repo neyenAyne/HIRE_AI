@@ -30,19 +30,29 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
     let usedFallback = false;
 
     function tryFallback(candidate) {
+      // Use job-specific criteria from config
+      let cfgData = null;
+      try {
+        const cfgs = JSON.parse(localStorage.getItem('recruitai_job_configs') || '{}');
+        cfgData = cfgs[job.id];
+      } catch { /* ignore */ }
+
       if (job.id === 'job-001') {
-        const score = candidate.hasTIP ? 70 : 25;
+        const score = candidate.hasTIP ? 75 : 25;
         const rec = candidate.hasTIP ? 'advance' : 'discard';
-        return { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
+        return { score, recommendation: rec, summary: candidate.hasTIP ? 'TIP confirmado — avanza.' : 'Sin TIP — descartado por regla.' };
       }
       if (job.id === 'job-002') {
+        const candidateScore = candidate.score || candidate.aiScore || 0;
+        if (candidateScore >= 60) return { score: candidateScore, recommendation: 'advance', summary: 'Score suficiente para avanzar.' };
         const expText = (candidate.experience || []).map(e => `${e.role || ''} ${e.description || ''}`).join(' ');
-        const hasRelevant = /hotel|limpieza|pisos|camarero/i.test(expText);
+        const hasRelevant = /hotel|limpieza|pisos|camarero|housekeeping|habitaci/i.test(expText);
         const score = hasRelevant ? 65 : 30;
-        const rec = hasRelevant ? 'advance' : 'discard';
-        return { score, recommendation: rec, summary: 'Evaluación automática por reglas (sin conexión IA).' };
+        return { score, recommendation: hasRelevant ? 'advance' : 'discard', summary: 'Evaluación automática por reglas.' };
       }
-      return null;
+      // Generic fallback
+      const genericScore = candidate.score || candidate.aiScore || 50;
+      return { score: genericScore, recommendation: genericScore >= 60 ? 'advance' : 'discard', summary: 'Evaluación por score existente.' };
     }
 
     function applyFallback(candidate, result) {
