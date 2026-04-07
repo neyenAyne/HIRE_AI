@@ -49,13 +49,13 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     }, 3000)
   }
 
-  function keepAnaSpeaking() {
+  const keepAnaSpeaking = useCallback(() => {
     if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
     setStatus('ana_speaking')
     speakingWatchdogRef.current = setTimeout(() => {
       setStatus('active')
     }, 2000)
-  }
+  }, [])
 
   const addToTranscript = useCallback((role, text) => {
     // Strip marker phrases from displayed text
@@ -75,19 +75,17 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     transcriptRef.current = [...transcriptRef.current, turn]
     onTranscriptUpdate?.(transcriptRef.current)
 
-    // Check for part markers in original text (robust matching)
-    const textNorm = text.toLowerCase().replace(/[^a-z0-9_]/g, '')
-    Object.entries(PART_MARKERS).forEach(([marker, partNum]) => {
-      const markerNorm = marker.toLowerCase().replace(/[^a-z0-9_]/g, '')
-      if ((text.includes(marker) || textNorm.includes(markerNorm)) && currentPartRef.current < partNum) {
-        currentPartRef.current = partNum
-        if (marker === 'ENTREVISTA_FINALIZADA') {
-          fireInterviewEnd()
-        } else {
-          onPartComplete?.(partNum, [...transcriptRef.current])
-        }
-      }
-    })
+    // Check for part markers using helper functions
+    if (detectsEndMarker(text) && currentPartRef.current < 3) {
+      currentPartRef.current = 3
+      fireInterviewEnd()
+    } else if (detectsPart2(text) && currentPartRef.current < 2) {
+      currentPartRef.current = 2
+      onPartComplete?.(2, [...transcriptRef.current])
+    } else if (detectsPart1(text) && currentPartRef.current < 1) {
+      currentPartRef.current = 1
+      onPartComplete?.(1, [...transcriptRef.current])
+    }
 
     return turn
   }, [onTranscriptUpdate, onPartComplete, onInterviewEnd])
@@ -172,7 +170,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
       default:
         break
     }
-  }, [addToTranscript])
+  }, [addToTranscript, keepAnaSpeaking])
 
   const cleanup = useCallback(() => {
     if (streamRef.current) {
