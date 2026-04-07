@@ -203,8 +203,13 @@ export default function InterviewSimulation() {
     const t2 = setTimeout(() => setProcessingStep(2), 1200);
     const t3 = setTimeout(() => setProcessingStep(3), 2500);
 
-    const voiceNote = mode === 'voice' && currentTranscript.filter(t => t.role === 'user').length === 0
-      ? '\n\nNOTE: Voice transcript capture failed. Generate a neutral evaluation with scoreGlobal: 50, verdict: "Revisar", and note in summary that the transcript was not available.'
+    const userAnswerCount = currentTranscript.filter(t => t.role === 'user').length;
+    const voiceTranscriptNote = mode === 'voice'
+      ? userAnswerCount === 0
+        ? '\n\nNOTA: No se capturó transcript de voz. Genera evaluación neutra: scoreGlobal 50, verdict "Revisar", indica en summary que el transcript no estuvo disponible.'
+        : userAnswerCount < 5
+        ? `\n\nNOTA: Solo se capturaron ${userAnswerCount} respuestas del candidato. Evalúa con lo disponible e indica en el summary que la entrevista fue parcial.`
+        : ''
       : '';
 
     fetch(`${BACKEND_URL}/api/score`, {
@@ -267,7 +272,7 @@ export default function InterviewSimulation() {
                   (currentJobConfig?.skillDimensions || []).filter(s => s.enabled !== false).map(s => s.key).join(', ') || 'comunicacion, disponibilidad, experiencia, actitud'
                 }. In reliabilityScores, use EXACTLY these keys: ${
                   (currentJobConfig?.reliabilityDimensions || []).filter(r => r.enabled !== false).map(r => r.key).join(', ') || 'fiabilidad, integridad, disciplina, motivacion'
-                }. Do not rename, translate or modify key names.`,
+                }. Do not rename, translate or modify key names.${voiceTranscriptNote}`,
               }],
             }),
           });
