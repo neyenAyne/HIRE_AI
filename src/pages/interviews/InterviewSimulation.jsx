@@ -175,7 +175,8 @@ export default function InterviewSimulation() {
     const currentJobConfig = currentJobId ? getJobConfig(currentJobId) : null;
 
     const userAnswers = countUserAnswers(currentTranscript);
-    if (userAnswers < 5) {
+    // Only block scoring in text mode — voice mode always scores
+    if (mode === 'text' && userAnswers < 5) {
       setResult({
         incomplete: true,
         userAnswers: userAnswers,
