@@ -125,15 +125,17 @@ export default function InterviewSimulation() {
       setPartBanners(prev => [...prev, partNum]);
     }, []),
     onInterviewEnd: useCallback((finalTranscript) => {
+      const captured = (finalTranscript && finalTranscript.length > 0)
+        ? [...finalTranscript]
+        : [...transcript];
+      // Store synchronously in ref so processing useEffect can read it
+      finalTranscriptRef.current = captured;
+      setTranscript(captured);
+      // Disconnect after brief delay so Ana finishes her sentence
       setTimeout(() => {
-        const captured = Array.isArray(finalTranscript) && finalTranscript.length > 0
-          ? finalTranscript
-          : [...transcript];
         realtime.disconnect();
-        setTranscript(captured);
-        finalTranscriptRef.current = captured;
         setPhase('processing');
-      }, 3000);
+      }, 1500);
     }, [transcript]),
   });
 
