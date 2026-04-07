@@ -519,20 +519,43 @@ export default function InterviewSimulation() {
               <p className="isim-mode-card-desc">
                 Ana te hace las preguntas por texto. Tú escribes tus respuestas.
               </p>
+              <div style={{ width: '100%', borderTop: '1px solid var(--border)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 5, textAlign: 'left' }}>
+                {[
+                  { ok: true, text: 'Sin micrófono requerido' },
+                  { ok: true, text: 'Funciona en cualquier navegador' },
+                  { ok: false, text: 'Sin voz natural de Ana' },
+                ].map((f, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-3)' }}>
+                    {f.ok ? <CheckCircle size={12} color="var(--green)" /> : <AlertTriangle size={12} color="var(--yellow)" />}
+                    <span>{f.text}</span>
+                  </div>
+                ))}
+              </div>
               <button className="btn" style={{ width: '100%', border: '1.5px solid var(--blue)', color: 'var(--blue)', background: 'transparent' }}>
                 Empezar por escrito
               </button>
             </div>
 
             {/* Voice card */}
-            <div className="isim-mode-card" onClick={() => setMode('voice')}>
+            <div className="isim-mode-card" style={{ borderColor: 'var(--navy)' }} onClick={() => setMode('voice')}>
               <span className="isim-mode-card-badge">★ Recomendado</span>
               <Mic size={32} color="var(--navy)" />
               <h3 className="isim-mode-card-title">Entrevista con Ana</h3>
               <p className="isim-mode-card-desc">
                 Ana te habla en voz alta usando IA. Tú respondes con tu micrófono.
               </p>
-              <p className="isim-mode-card-note">Requiere Chrome o Edge · Micrófono activado</p>
+              <div style={{ width: '100%', borderTop: '1px solid var(--border)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 5, textAlign: 'left' }}>
+                {[
+                  { ok: true, text: 'Voz natural con IA en tiempo real' },
+                  { ok: true, text: 'Detección automática de turnos' },
+                  { ok: false, text: 'Requiere Chrome o Edge + micrófono' },
+                ].map((f, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-3)' }}>
+                    {f.ok ? <CheckCircle size={12} color="var(--green)" /> : <AlertTriangle size={12} color="var(--yellow)" />}
+                    <span>{f.text}</span>
+                  </div>
+                ))}
+              </div>
               <button className="btn btn-primary" style={{ width: '100%', background: 'var(--navy)' }}>
                 Empezar con Ana
               </button>
@@ -593,9 +616,11 @@ export default function InterviewSimulation() {
           <p className="isim-ana-label">Ana · Asistente EULEN</p>
           <h2 className="isim-idle-title">Entrevista lista para comenzar</h2>
 
-          <p className="isim-idle-sub">
-            {questions.length} preguntas base · {skillDimensions.filter(s => s.enabled !== false).length} competencias · {reliabilityDimensions.filter(r => r.enabled !== false).length} indicadores
-          </p>
+          {(() => {
+            const totalQIdle = (questions.length || 0) + skillDimensions.filter(s => s.enabled !== false).length + reliabilityDimensions.filter(r => r.enabled !== false).length;
+            const estMinIdle = Math.round(totalQIdle * 1.5);
+            return <p className="isim-idle-sub">{totalQIdle} preguntas en total · ~{estMinIdle} min · 3 partes</p>;
+          })()}
           <span style={{ fontSize: 11, padding: '2px 10px', borderRadius: 10, background: 'var(--blue-pale)', color: 'var(--blue)', border: '1px solid var(--blue)' }}>
             Modo: {mode === 'text' ? 'Escrita' : 'Voz con Ana'}
           </span>
@@ -867,19 +892,17 @@ export default function InterviewSimulation() {
 
           {/* Score card */}
           <div className="isim-score-card">
-            <div className="isim-score-block">
-              <span className="isim-score-number">{result.scoreGlobal ?? result.score ?? '—'}</span>
-              <span className="isim-score-label">puntuación</span>
-            </div>
-            {(() => {
+            <span className="isim-score-number">{result.scoreGlobal ?? result.score ?? '—'}</span>
+            <span className="isim-score-label">puntuación global</span>
+            {result.verdict && (() => {
               const vs = verdictStyle(result.verdict);
               return (
-                <div
+                <span
                   className="isim-verdict-badge"
                   style={{ background: vs.bg, color: vs.color, borderColor: vs.border }}
                 >
                   {result.verdict}
-                </div>
+                </span>
               );
             })()}
           </div>
