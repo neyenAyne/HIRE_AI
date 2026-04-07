@@ -973,7 +973,7 @@ export default function InterviewSimulation() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {skillDimensions.filter(s => s.enabled !== false).map(skill => {
                   const sc = result.skillScores[skill.key];
-                  const wasEvaluated = sc && sc.justification && sc.score > 0;
+                  const wasEvaluated = sc && sc.score !== undefined && sc.score !== null;
                   if (!wasEvaluated) {
                     return (
                       <div key={skill.key} className="isim-skill-row">
@@ -1024,7 +1024,7 @@ export default function InterviewSimulation() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {reliabilityDimensions.filter(r => r.enabled !== false).map(ind => {
                     const sc = result.reliabilityScores[ind.key];
-                    const wasEvaluated = sc && sc.justification && sc.score > 0;
+                    const wasEvaluated = sc && sc.score !== undefined && sc.score !== null;
                     if (!wasEvaluated) {
                       return (
                         <div key={ind.key} className="isim-skill-row">
