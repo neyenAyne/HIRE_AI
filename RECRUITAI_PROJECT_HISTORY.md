@@ -1845,3 +1845,55 @@ Flujo completo funcional:
 Botón "Finalizar" disponible en cualquier momento durante la entrevista.
 Resultado siempre aparece (dual fallback).
 Historial guardado automáticamente al terminar cada simulación.
+
+---
+
+## Sesión 7 abril 2026 (cuarta parte) — UI overhaul + voice fixes batch 3
+
+### Reglas de negocio implementadas
+- Scoring solo se genera si el candidato responde >= 5 preguntas
+- Si < 5 respuestas: pantalla "Entrevista no completada" con opción de repetir
+- No se guarda nada en historial si la entrevista no alcanza 5 respuestas
+- Transcript vacío = no se llama a ninguna API (ahorro de coste)
+
+### Correcciones de voz (OpenAI Realtime)
+- Ana ahora habla primero al conectar (response.create en dc.onopen)
+- Mejores indicadores de estado: ana_speaking / user_speaking / active
+- Transcript de voz capturado via transcriptRef (fuente de verdad)
+- Auto-fin correcto: onInterviewEnd pasa finalTranscript al callback
+
+### Rediseños visuales
+- Selector de puesto: muestra total de preguntas y minutos estimados
+- Modo voz activo: visualizador de audio con barras de sonido animadas
+  (navy cuando habla Ana, verde cuando escucha al usuario)
+- Pantalla resultado: card con sombra para score/veredicto
+- Barra de progreso por partes en resultado
+- Modo idle: muestra título del puesto y modo seleccionado
+
+### Sección "No evaluado"
+- Skills sin score muestran "No se evaluó en esta entrevista"
+- Si Parte 3 no completada: banner explicativo en indicadores de idoneidad
+- Resultado muestra % de completado por cada parte (Parte 1/2/3)
+
+### Historial corregido
+- Expand/collapse funciona (stopPropagation en botones)
+- Labels de dimensiones correctos (getDimensionLabel helper)
+- Transcript muestra mensaje si está vacío
+- Badges de partes completadas en cada entrada
+
+### Normalización de scoring
+- normalizeScores() con fuzzy match para keys inconsistentes de Claude
+- Prompt de scoring incluye keys exactos obligatorios
+
+### Commits
+- snapshot: before simulation UI overhaul + voice fixes batch 3
+- fix: no scoring/save if fewer than 5 answers — incomplete screen
+- fix: Ana speaks first + improved speaking/listening status events
+- fix: voice transcript captured via ref + auto-end passes final transcript
+- feat: job selector redesign — shows total questions and duration
+- feat: voice mode — modern audio visualizer with sound wave bars
+- feat: result shows part completion % + not-evaluated sections
+- fix: history expand + transcript + dimension labels + part badges
+- fix: skill score key normalization — fuzzy match + explicit prompt keys
+- feat: UI polish — mode cards, idle screen, progress, processing, result card
+- docs: RECRUITAI_PROJECT_HISTORY — cuarta parte 7 abril
