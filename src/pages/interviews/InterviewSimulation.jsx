@@ -18,6 +18,7 @@ const FALLBACK_RESULT = {
   skillScores: {},
   reliabilityScores: {},
   recommendation: 'Se recomienda avanzar al siguiente paso del proceso de selección.',
+  partsCompleted: 1,
 };
 
 /* ── helpers ── */
@@ -194,6 +195,10 @@ export default function InterviewSimulation() {
     const t1 = setTimeout(() => setProcessingStep(1), 100);
     const t2 = setTimeout(() => setProcessingStep(2), 1200);
     const t3 = setTimeout(() => setProcessingStep(3), 2500);
+
+    const voiceNote = mode === 'voice' && currentTranscript.filter(t => t.role === 'user').length === 0
+      ? '\n\nNOTE: Voice transcript capture failed. Generate a neutral evaluation with scoreGlobal: 50, verdict: "Revisar", and note in summary that the transcript was not available.'
+      : '';
 
     fetch(`${BACKEND_URL}/api/score`, {
       method: 'POST',
