@@ -701,66 +701,72 @@ export default function InterviewSimulation() {
       {/* ═══════════ SCREEN 4c: VOICE MODE ACTIVE ═══════════ */}
       {mode === 'voice' && phase === 'active' && (
         <div className="isim-voice-container">
-          <span className="isim-part-badge" style={{ position: 'absolute', top: 0, right: 0 }}>
-            Parte {currentPart} de 3
-          </span>
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end' }}>
+            <span className="isim-part-badge">Parte {currentPart} de 3</span>
+          </div>
 
-          {/* Top: speaker stage */}
-          {realtime.status === 'ana_speaking' ? (
-            <div className="isim-voice-stage isim-voice-stage--ana">
-              <div className="isim-voice-avatar isim-voice-avatar--ana">A</div>
-              <p className="isim-voice-name">Ana · Asistente EULEN</p>
-              <div className="isim-soundwave isim-soundwave--active">
-                {[0, 0.1, 0.2, 0.15, 0.05].map((delay, i) => (
-                  <div key={i} className="isim-bar" style={{ '--delay': delay + 's' }} />
-                ))}
-              </div>
-              <p className="isim-voice-status-label">Ana está hablando</p>
-            </div>
-          ) : realtime.status === 'user_speaking' ? (
-            <div className="isim-voice-stage isim-voice-stage--user">
-              <div className="isim-voice-avatar isim-voice-avatar--user">Tú</div>
-              <p className="isim-voice-name">Tú</p>
-              <div className="isim-soundwave isim-soundwave--listening">
-                {[0, 0.1, 0.2, 0.15, 0.05].map((delay, i) => (
-                  <div key={i} className="isim-bar" style={{ '--delay': delay + 's' }} />
-                ))}
-              </div>
-              <p className="isim-voice-status-label">Escuchando...</p>
-            </div>
-          ) : (
-            <div className="isim-voice-stage isim-voice-stage--idle">
-              <div className="isim-voice-avatar isim-voice-avatar--ana">A</div>
-              <p className="isim-voice-name">Ana · Asistente EULEN</p>
-              <div className="isim-soundwave">
-                {[0, 1, 2, 3, 4].map(i => (
-                  <div key={i} className="isim-bar isim-bar--idle" />
-                ))}
-              </div>
-              <p className="isim-voice-status-label" style={{ color: 'var(--text-3)' }}>En llamada</p>
-            </div>
-          )}
-
-          {/* Bottom: compact transcript */}
-          <div className="isim-transcript" style={{ maxHeight: 200, fontSize: 12 }}>
-            {transcript.map((turn, i) => (
-              turn.role === 'system' ? (
-                <div key={i} className="isim-part-banner">
-                  <CheckCircle size={14} /> {turn.text}
+          {(() => {
+            const voiceStatus = realtime.status;
+            const isAnaSpeaking = voiceStatus === 'ana_speaking';
+            const isUserSpeaking = voiceStatus === 'user_speaking';
+            return (
+              <div className={`isim-voice-stage ${
+                isAnaSpeaking ? 'isim-voice-stage--ana' :
+                isUserSpeaking ? 'isim-voice-stage--user' :
+                'isim-voice-stage--idle'
+              }`}>
+                <div className={`isim-voice-avatar ${
+                  isUserSpeaking ? 'isim-voice-avatar--user' : 'isim-voice-avatar--ana'
+                }`}>
+                  {isUserSpeaking ? 'Tú' : 'A'}
                 </div>
-              ) : (
+                <p className="isim-voice-name">
+                  {isUserSpeaking ? 'Tú' : 'Ana · Asistente EULEN'}
+                </p>
+                <div className={`isim-soundwave ${
+                  isAnaSpeaking ? 'isim-soundwave--active' :
+                  isUserSpeaking ? 'isim-soundwave--listening' : ''
+                }`}>
+                  {[0, 0.1, 0.2, 0.15, 0.05].map((delay, i) => (
+                    <div
+                      key={i}
+                      className={`isim-bar${!isAnaSpeaking && !isUserSpeaking ? ' isim-bar--idle' : ''}`}
+                      style={{ '--delay': delay + 's' }}
+                    />
+                  ))}
+                </div>
+                <p className="isim-voice-status-label" style={{
+                  color: isAnaSpeaking ? 'var(--navy)' :
+                         isUserSpeaking ? 'var(--green)' : 'var(--text-3)'
+                }}>
+                  {isAnaSpeaking ? 'Ana está hablando...' :
+                   isUserSpeaking ? 'Escuchando...' : 'En llamada'}
+                </p>
+              </div>
+            );
+          })()}
+
+          {transcript.filter(t => t.role !== 'system').length > 0 && (
+            <div className="isim-transcript" style={{ maxHeight: 180, fontSize: 13 }}>
+              {transcript.filter(t => t.role !== 'system').slice(-4).map((turn, i) => (
                 <div key={i} className={`isim-turn isim-turn-${turn.role === 'ana' ? 'ana' : 'user'}`}>
-                  <span className="isim-turn-label">
-                    {turn.role === 'ana' ? 'Ana' : 'Tú'}
-                  </span>
+                  <span className="isim-turn-label">{turn.role === 'ana' ? 'Ana' : 'Tú'}</span>
                   <div className={`isim-bubble isim-bubble-${turn.role === 'ana' ? 'ana' : 'user'}`} style={{ padding: '6px 10px', fontSize: 12 }}>
                     {turn.text}
                   </div>
                 </div>
-              )
-            ))}
-            <div ref={transcriptEndRef} />
-          </div>
+              ))}
+              <div ref={transcriptEndRef} />
+            </div>
+          )}
+
+          {partBanners.map(p => (
+            <div key={`banner-${p}`} className="isim-part-banner">
+              <CheckCircle size={14} />
+              {p === 1 && 'Parte 1 completada · Iniciando evaluación de competencias'}
+              {p === 2 && 'Parte 2 completada · Iniciando indicadores de idoneidad'}
+            </div>
+          ))}
 
           <div className="isim-end-row">
             {!confirmingEnd ? (
