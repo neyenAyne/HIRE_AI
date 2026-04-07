@@ -1323,10 +1323,17 @@ export default function Interview() {
                       <span className="interview-pre-num">~{Math.ceil(questions.length * 1.5)} min</span>
                       <span>duración estimada</span>
                     </div>
-                    <div className="interview-pre-item">
-                      <span className="interview-pre-num">ES</span>
-                      <span>Español</span>
-                    </div>
+                    {(() => {
+                      const lang = jobConfig?.templateSettings?.language || 'es-es';
+                      const code = lang === 'es-es' ? 'ES' : lang === 'en' ? 'EN' : lang.toUpperCase().substring(0, 2);
+                      const label = lang === 'es-es' ? 'Español (España)' : lang === 'es-mx' ? 'Español (México)' : lang === 'en' ? 'English' : lang;
+                      return (
+                        <div className="interview-pre-item">
+                          <span className="interview-pre-num">{code}</span>
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="interview-pre-hint">
                     Pulsa "Iniciar entrevista" para empezar con voz real,
