@@ -42,6 +42,7 @@ export default function InterviewHistory() {
   const [history, setHistory] = useState(getHistory);
   const [expanded, setExpanded] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   function deleteEntry(id) {
     const updated = history.filter(e => e.id !== id);
@@ -54,6 +55,7 @@ export default function InterviewHistory() {
   function clearAll() {
     localStorage.removeItem('recruitai_sim_history');
     setHistory([]);
+    setConfirmClearAll(false);
   }
 
   function formatDate(iso) {
@@ -114,26 +116,39 @@ export default function InterviewHistory() {
       <div className="ih-header">
         <div>
           <h1 className="ih-title">Historial de simulaciones</h1>
-          <p className="ih-sub">Todas las entrevistas de simulación realizadas en este dispositivo</p>
+          <p className="ih-sub">
+            {history.length === 0
+              ? 'Sin simulaciones todavía'
+              : `${history.length} entrevista${history.length !== 1 ? 's' : ''} guardada${history.length !== 1 ? 's' : ''} en este dispositivo`
+            }
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {history.some(e => !e.transcript || e.transcript.length === 0) && (
-            <button className="ih-clear-btn" onClick={() => {
-              const cleaned = history.filter(e => e.transcript && e.transcript.length > 0);
-              localStorage.setItem('recruitai_sim_history', JSON.stringify(cleaned));
-              setHistory(cleaned);
-            }}>
-              Limpiar entradas vacías
-            </button>
-          )}
-          {history.length > 0 && (
-            <button className="ih-clear-btn" onClick={() => {
-              if (window.confirm('¿Borrar todo el historial? Esta acción no se puede deshacer.')) clearAll();
-            }}>
+        {history.length > 0 && (
+          !confirmClearAll ? (
+            <button className="ih-clear-btn" onClick={() => setConfirmClearAll(true)}>
               Borrar todo
             </button>
-          )}
-        </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, color: 'var(--red)', fontWeight: 600 }}>
+                ¿Borrar las {history.length} entrevistas? No se puede deshacer.
+              </span>
+              <button
+                className="ih-clear-btn"
+                style={{ color: 'var(--red)', borderColor: 'var(--red)' }}
+                onClick={(e) => { e.stopPropagation(); clearAll(); }}
+              >
+                Sí, borrar todo
+              </button>
+              <button
+                className="ih-clear-btn"
+                onClick={(e) => { e.stopPropagation(); setConfirmClearAll(false); }}
+              >
+                Cancelar
+              </button>
+            </div>
+          )
+        )}
       </div>
 
       {history.length === 0 ? (
