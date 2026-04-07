@@ -75,10 +75,14 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         }
         break
 
+      case 'response.created':
+      case 'response.output_item.added':
       case 'response.audio.started':
         setStatus('ana_speaking')
         break
 
+      case 'response.audio_transcript.done':
+      case 'conversation.item.completed':
       case 'response.audio.done':
         setStatus('active')
         break
@@ -165,6 +169,17 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
       dc.onopen = () => {
         setStatus('active')
         console.log('OpenAI Realtime connected')
+        setTimeout(() => {
+          if (dcRef.current && dcRef.current.readyState === 'open') {
+            dcRef.current.send(JSON.stringify({
+              type: 'response.create',
+              response: {
+                modalities: ['text', 'audio'],
+                instructions: 'Start the interview now. Begin with your introduction and ask the first question immediately. Do not wait for the candidate to speak first.'
+              }
+            }))
+          }
+        }, 800)
       }
 
       dc.onmessage = (event) => {
