@@ -2128,3 +2128,19 @@ iconos con gradientes coloreados, card warn con fondo amarillo entero.
 - Chart panels: 1.5px border, chart-title 700 weight
 - ROI strip marginBottom 20px
 - Eliminadas: kpi-card--warn, kpi-value--warn/ok, kpi-icon--urgent/ok
+
+---
+
+## Sesión 7 abril 2026 (decimocuarta parte) — voice fixes + UX polish
+
+### Bugs de voz corregidos
+- Duplicate guard fortalecido: 40 chars + includes check para Whisper variance
+- VAD threshold 0.85 (era 0.5), silence_duration_ms 800ms
+- "Ana está pensando..." solo activo después de que el usuario habla
+
+### UX improvements
+- Idle: navy pill badge modo, avatar con pulse, context card limpio, botón prominente
+- Voice: fondo blanco (no colored fill), "Candidato · Hablando...", bars más altas (36px),
+  botón Finalizar pequeño alineado derecha
+- Result: score semántico (verde/amber/rojo), banner contextual por veredicto,
+  barras skills 8px (eran 6px)
