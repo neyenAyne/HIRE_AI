@@ -36,6 +36,12 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     })
     if (!cleanText) return null
 
+    // Prevent duplicate entries (same role + similar text)
+    const last = transcriptRef.current[transcriptRef.current.length - 1]
+    if (last && last.role === role && last.text.substring(0, 30) === cleanText.substring(0, 30)) {
+      return null
+    }
+
     const turn = { role, text: cleanText, originalText: text, timestamp: Date.now() }
     transcriptRef.current = [...transcriptRef.current, turn]
     onTranscriptUpdate?.(transcriptRef.current)
@@ -64,26 +70,22 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         // Streaming transcript delta — update live display
         break
 
+      case 'response.audio_transcript.done':
+        if (event.transcript && event.transcript.trim()) {
+          addToTranscript('ana', event.transcript.trim())
+        }
+        if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
+        speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 500)
+        break
+
+      case 'conversation.item.input_audio_transcription.completed':
+        if (event.transcript && event.transcript.trim()) {
+          addToTranscript('user', event.transcript.trim())
+        }
+        break
+
       case 'conversation.item.created':
-        if (event.item?.role === 'assistant' && event.item?.content) {
-          const text = event.item.content
-            .filter(c => c.type === 'text' || c.type === 'audio')
-            .map(c => c.text || c.transcript || '')
-            .join('')
-          if (text.trim()) {
-            addToTranscript('ana', text)
-            setStatus('active')
-          }
-        }
-        if (event.item?.role === 'user' && event.item?.content) {
-          const text = event.item.content
-            .filter(c => c.type === 'input_audio')
-            .map(c => c.transcript || '')
-            .join('')
-          if (text.trim()) {
-            addToTranscript('user', text)
-          }
-        }
+        // Only use for fallback — primary capture is via specific events above
         break
 
       case 'response.created':
@@ -101,7 +103,6 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 800)
         break
 
-      case 'response.audio_transcript.done':
       case 'conversation.item.completed':
         if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
         speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 500)
