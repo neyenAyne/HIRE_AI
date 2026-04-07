@@ -880,6 +880,7 @@ export default function InterviewSimulation() {
                 setProcessingStep(0);
                 setPartBanners([]);
                 setConfirmingEnd(false);
+                setInputText('');
                 currentQuestionRef.current = 0;
                 finalTranscriptRef.current = [];
               }}
