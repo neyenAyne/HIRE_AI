@@ -117,6 +117,7 @@ export default function InterviewSimulation() {
   const inputRef = useRef(null);
   const currentQuestionRef = useRef(0);
   const finalTranscriptRef = useRef([]);
+  const pendingTimeoutsRef = useRef([]);
 
   /* ── realtime hook ── */
   const realtime = useRealtimeInterview({
@@ -163,6 +164,14 @@ export default function InterviewSimulation() {
       inputRef.current?.focus();
     }
   }, [phase, mode, transcript]);
+
+  /* ── cleanup pending timeouts on unmount ── */
+  useEffect(() => {
+    return () => {
+      pendingTimeoutsRef.current.forEach(id => clearTimeout(id));
+      pendingTimeoutsRef.current = [];
+    };
+  }, []);
 
   /* ── processing: sequential UI + backend scoring ── */
   useEffect(() => {
@@ -328,21 +337,25 @@ export default function InterviewSimulation() {
     setTranscript(prev => [...prev, { role: 'user', text }]);
     setInputText('');
 
+    function safeTimeout(fn, ms) {
+      const id = setTimeout(fn, ms);
+      pendingTimeoutsRef.current.push(id);
+      return id;
+    }
+
     const { totalBaseQs, totalSkills, totalIndicators } = getTextPart();
     const enabledSkills = skillDimensions.filter(s => s.enabled !== false);
     const enabledIndicators = reliabilityDimensions.filter(r => r.enabled !== false);
 
     if (currentPart === 1) {
-      // Part 1: base questions
       if (answered < totalBaseQs - 1) {
-        setTimeout(() => {
+        safeTimeout(() => {
           const nextQ = questions[answered + 1]?.text || `Pregunta ${answered + 2}`;
           setTranscript(prev => [...prev, { role: 'ana', text: nextQ, part: 1 }]);
           setCurrentQuestion(answered + 1);
         }, 800);
       } else {
-        // Part 1 done
-        setTimeout(() => {
+        safeTimeout(() => {
           setPartBanners(prev => [...prev, 1]);
           setTranscript(prev => [...prev,
             { role: 'system', text: 'Parte 1 completada · Iniciando evaluación de competencias' },
@@ -351,7 +364,7 @@ export default function InterviewSimulation() {
             setCurrentPart(2);
             setCurrentQuestion(0);
             currentQuestionRef.current = 0;
-            setTimeout(() => {
+            safeTimeout(() => {
               const skillQ = `Cuéntame sobre tu experiencia en ${enabledSkills[0].label.toLowerCase()}. ${enabledSkills[0].description || ''}`;
               setTranscript(prev => [...prev, { role: 'ana', text: skillQ, part: 2 }]);
             }, 600);
@@ -359,7 +372,7 @@ export default function InterviewSimulation() {
             setCurrentPart(3);
             setCurrentQuestion(0);
             currentQuestionRef.current = 0;
-            setTimeout(() => {
+            safeTimeout(() => {
               const indQ = `Hablemos de ${enabledIndicators[0].label.toLowerCase()}. ${enabledIndicators[0].description || ''}`;
               setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
             }, 600);
@@ -369,17 +382,15 @@ export default function InterviewSimulation() {
         }, 800);
       }
     } else if (currentPart === 2) {
-      // Part 2: skill dimensions
       if (answered < totalSkills - 1) {
-        setTimeout(() => {
+        safeTimeout(() => {
           const next = enabledSkills[answered + 1];
           const skillQ = `Cuéntame sobre tu experiencia en ${next.label.toLowerCase()}. ${next.description || ''}`;
           setTranscript(prev => [...prev, { role: 'ana', text: skillQ, part: 2 }]);
           setCurrentQuestion(answered + 1);
         }, 800);
       } else {
-        // Part 2 done
-        setTimeout(() => {
+        safeTimeout(() => {
           setPartBanners(prev => [...prev, 2]);
           setTranscript(prev => [...prev,
             { role: 'system', text: 'Parte 2 completada · Iniciando indicadores de idoneidad' },
@@ -388,36 +399,34 @@ export default function InterviewSimulation() {
             setCurrentPart(3);
             setCurrentQuestion(0);
             currentQuestionRef.current = 0;
-            setTimeout(() => {
+            safeTimeout(() => {
               const indQ = `Hablemos de ${enabledIndicators[0].label.toLowerCase()}. ${enabledIndicators[0].description || ''}`;
               setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
             }, 600);
           } else {
-            setTimeout(() => {
+            safeTimeout(() => {
               setTranscript(prev => [...prev,
                 { role: 'ana', text: 'Muchas gracias por tu tiempo. Ahora voy a revisar tus respuestas.' },
               ]);
-              setTimeout(() => setPhase('processing'), 1000);
+              safeTimeout(() => setPhase('processing'), 1000);
             }, 400);
           }
         }, 800);
       }
     } else if (currentPart === 3) {
-      // Part 3: reliability dimensions
       if (answered < totalIndicators - 1) {
-        setTimeout(() => {
+        safeTimeout(() => {
           const next = enabledIndicators[answered + 1];
           const indQ = `Hablemos de ${next.label.toLowerCase()}. ${next.description || ''}`;
           setTranscript(prev => [...prev, { role: 'ana', text: indQ, part: 3 }]);
           setCurrentQuestion(answered + 1);
         }, 800);
       } else {
-        // All done
-        setTimeout(() => {
+        safeTimeout(() => {
           setTranscript(prev => [...prev,
             { role: 'ana', text: 'Muchas gracias por tu tiempo. Ha sido un placer. Vamos a revisar todo y nos pondremos en contacto contigo pronto.' },
           ]);
-          setTimeout(() => setPhase('processing'), 1000);
+          safeTimeout(() => setPhase('processing'), 1000);
         }, 800);
       }
     }
@@ -495,6 +504,8 @@ export default function InterviewSimulation() {
 
   /* ── RESET ── */
   function resetAll() {
+    pendingTimeoutsRef.current.forEach(id => clearTimeout(id));
+    pendingTimeoutsRef.current = [];
     setMode('selector');
     setJobId(null);
     setPhase('idle');
