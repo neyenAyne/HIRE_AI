@@ -128,16 +128,14 @@ export default function InterviewSimulation() {
     onInterviewEnd: useCallback((finalTranscript) => {
       const captured = (finalTranscript && finalTranscript.length > 0)
         ? [...finalTranscript]
-        : [...transcript];
-      // Store synchronously in ref so processing useEffect can read it
+        : [];
       finalTranscriptRef.current = captured;
-      setTranscript(captured);
-      // Disconnect after brief delay so Ana finishes her sentence
       setTimeout(() => {
         realtime.disconnect();
         setPhase('processing');
       }, 1500);
-    }, [transcript]),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
   });
 
   /* ── derived ── */
