@@ -2079,3 +2079,35 @@ Las simulaciones de voz no se guardaban correctamente porque:
   (Thank you, Yeah, Okay, Sure, Got it, etc. + equivalentes en español)
 - Aplicado en addToTranscript() y response.audio_transcript.done
 - Scoring prompt filtra turnos < 10 chars del transcriptText
+
+---
+
+## Sesión 7 abril 2026 (duodécima parte) — 5 features WOW para demo 13 abril
+
+### Feature #1 — Botón Entrevistar conectado al flujo de voz completo
+- URL params: /entrevistas/simulacion?candidateId=X&jobId=Y&mode=voice&autostart=true
+- CandidateCard.jsx: botón "Entrevistar con Ana" navega con URL params
+- CandidateProfile.jsx: botón "Entrevistar con Ana" (stage filtradoIA/entrevistaPendiente)
+- autostart=true arranca Ana automáticamente al llegar
+- saveToCandidateProfile() escribe resultado en recruitai_candidates
+- "Ver perfil actualizado" en resultado lleva de vuelta al candidato
+
+### Feature #2 — Score contador animado
+displayScore state, setInterval 1500ms/60 pasos, resetea en resetAll()
+
+### Feature #3 — "Ana está pensando..." dots animados
+thinkingDots state, cicla '' → '.' → '..' → '...' cada 400ms en status active
+
+### Feature #4 — Dashboard ROI strip
+Franja navy con 3 contadores animados: procesadas, entrevistas, horas ahorradas
+
+### Feature #5 — Toast "Entrevista guardada en historial"
+saveToHistory retorna boolean, addToast('success') en 3 paths de resultado
+
+### Flujo demo del 13 (3 minutos)
+1. Dashboard → ver ROI strip animado
+2. Oferta job-001 → candidato → "Entrevistar con Ana"
+3. Ana arranca automáticamente en español
+4. 3-4 respuestas → score aparece con contador animado
+5. Toast "guardado" → "Ver perfil actualizado"
+6. Perfil muestra score + recomendación + stage = Entrevistado
