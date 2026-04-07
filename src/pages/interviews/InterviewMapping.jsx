@@ -618,7 +618,7 @@ export default function InterviewMapping() {
                   <CheckCircle2 size={13} />
                   Cruce detectado
                 </span>
-                <h2>Activar proceso de entrevista</h2>
+                <h2>Activar: {pendingTemplate?.title || 'Proceso de entrevista'}</h2>
               </div>
               <button className="btn-icon" onClick={closeActivation}>
                 <X size={18} />
@@ -663,20 +663,31 @@ export default function InterviewMapping() {
                 </div>
               </div>
 
-              <div className="activation-metrics">
-                <div className="activation-metric">
-                  <Target size={15} />
-                  <span>Límite: {pendingOffer.interviewBudgetMax || 10} entrevistas</span>
-                </div>
-                <div className="activation-metric">
-                  <Clock size={15} />
-                  <span>Caducidad enlace: {pendingOffer.linkExpiryDays || 5} días</span>
-                </div>
-                <div className="activation-metric">
-                  <Globe size={15} />
-                  <span>Idioma: Español España</span>
-                </div>
-              </div>
+              {(() => {
+                let tplCfg = null;
+                try {
+                  const cfgs = JSON.parse(localStorage.getItem('recruitai_job_configs') || '{}');
+                  tplCfg = cfgs[pendingTemplate?.id] || null;
+                } catch { /* ignore */ }
+                const tplLang = tplCfg?.templateSettings?.language || 'es-es';
+                const langLabel = tplLang === 'es-es' ? 'Español (España)' : tplLang;
+                return (
+                  <div className="activation-metrics">
+                    <div className="activation-metric">
+                      <Target size={15} />
+                      <span>Límite: {tplCfg?.templateSettings?.defaultInterviewLimit ?? pendingOffer.interviewBudgetMax ?? 10} entrevistas</span>
+                    </div>
+                    <div className="activation-metric">
+                      <Clock size={15} />
+                      <span>Caducidad enlace: {tplCfg?.templateSettings?.inviteExpiryDays ?? pendingOffer.linkExpiryDays ?? 5} días</span>
+                    </div>
+                    <div className="activation-metric">
+                      <Globe size={15} />
+                      <span>Idioma: {langLabel}</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {pendingOffer.mappingStatus === 'suggested' && (
                 <div className="activation-banner-amber">
