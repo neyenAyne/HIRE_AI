@@ -115,6 +115,7 @@ export default function InterviewSimulation() {
   const transcriptEndRef = useRef(null);
   const inputRef = useRef(null);
   const currentQuestionRef = useRef(0);
+  const finalTranscriptRef = useRef([]);
 
   /* ── realtime hook ── */
   const realtime = useRealtimeInterview({
@@ -125,12 +126,15 @@ export default function InterviewSimulation() {
     }, []),
     onInterviewEnd: useCallback((finalTranscript) => {
       setTimeout(() => {
-        const captured = finalTranscript || [];
+        const captured = Array.isArray(finalTranscript) && finalTranscript.length > 0
+          ? finalTranscript
+          : [...transcript];
         realtime.disconnect();
-        if (captured.length > 0) setTranscript(captured);
+        setTranscript(captured);
+        finalTranscriptRef.current = captured;
         setPhase('processing');
       }, 3000);
-    }, []),
+    }, [transcript]),
   });
 
   /* ── derived ── */
@@ -164,7 +168,10 @@ export default function InterviewSimulation() {
     if (phase !== 'processing') return;
 
     const currentJobId = jobId;
-    const currentTranscript = [...transcript];
+    const currentTranscript = finalTranscriptRef.current.length > 0
+      ? [...finalTranscriptRef.current]
+      : [...transcript];
+    finalTranscriptRef.current = [];
     const currentJobConfig = currentJobId ? getJobConfig(currentJobId) : null;
 
     const userAnswers = countUserAnswers(currentTranscript);
@@ -485,6 +492,7 @@ export default function InterviewSimulation() {
     setCurrentPart(0);
     setCurrentQuestion(0);
     currentQuestionRef.current = 0;
+    finalTranscriptRef.current = [];
     setTranscriptOpen(false);
     setPartBanners([]);
     setInputText('');

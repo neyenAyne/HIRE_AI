@@ -18,6 +18,15 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
   const streamRef = useRef(null)    // user microphone stream
   const transcriptRef = useRef([])  // full transcript array
   const currentPartRef = useRef(0)  // 0=not started, 1=part1, 2=part2, 3=ended
+  const speakingWatchdogRef = useRef(null)
+
+  function keepAnaSpeaking() {
+    if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
+    setStatus('ana_speaking')
+    speakingWatchdogRef.current = setTimeout(() => {
+      setStatus('active')
+    }, 2000)
+  }
 
   const addToTranscript = useCallback((role, text) => {
     // Strip marker phrases from displayed text
@@ -31,14 +40,16 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     transcriptRef.current = [...transcriptRef.current, turn]
     onTranscriptUpdate?.(transcriptRef.current)
 
-    // Check for part markers in original text
+    // Check for part markers in original text (robust matching)
+    const textNorm = text.toLowerCase().replace(/[^a-z0-9_]/g, '')
     Object.entries(PART_MARKERS).forEach(([marker, partNum]) => {
-      if (text.includes(marker) && currentPartRef.current < partNum) {
+      const markerNorm = marker.toLowerCase().replace(/[^a-z0-9_]/g, '')
+      if ((text.includes(marker) || textNorm.includes(markerNorm)) && currentPartRef.current < partNum) {
         currentPartRef.current = partNum
         if (marker === 'ENTREVISTA_FINALIZADA') {
-          onInterviewEnd?.(transcriptRef.current)
+          onInterviewEnd?.([...transcriptRef.current])
         } else {
-          onPartComplete?.(partNum, transcriptRef.current)
+          onPartComplete?.(partNum, [...transcriptRef.current])
         }
       }
     })
@@ -77,17 +88,27 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
 
       case 'response.created':
       case 'response.output_item.added':
+        keepAnaSpeaking()
+        break
+
       case 'response.audio.started':
-        setStatus('ana_speaking')
+      case 'response.audio.delta':
+        keepAnaSpeaking()
+        break
+
+      case 'response.audio.done':
+        if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
+        speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 800)
         break
 
       case 'response.audio_transcript.done':
       case 'conversation.item.completed':
-      case 'response.audio.done':
-        setStatus('active')
+        if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
+        speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 500)
         break
 
       case 'input_audio_buffer.speech_started':
+        if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
         setStatus('user_speaking')
         break
 
@@ -231,6 +252,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
   }, [handleRealtimeEvent, cleanup])
 
   const disconnect = useCallback(() => {
+    if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
     cleanup()
     setStatus('ended')
   }, [cleanup])
