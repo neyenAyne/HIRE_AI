@@ -447,15 +447,18 @@ export default function InterviewSimulation() {
 
   /* ── END INTERVIEW EARLY ── */
   function confirmEnd() {
+    // Capture transcript before disconnect clears WebRTC state
+    const currentVoiceTranscript = realtime.transcript?.length > 0
+      ? [...realtime.transcript]
+      : [...transcript];
+    finalTranscriptRef.current = currentVoiceTranscript;
+
     if (mode === 'voice') realtime.disconnect();
 
-    const partsCompleted = currentPart - 1;
-    const partsNote = partsCompleted === 0
-      ? 'Nota: Solo se completó la introducción.'
-      : partsCompleted === 1
-      ? 'Nota: Solo se completó la Parte 1 (preguntas base). Partes 2 y 3 sin evaluar.'
-      : partsCompleted === 2
-      ? 'Nota: Se completaron Partes 1 y 2. Parte 3 (indicadores de idoneidad) sin evaluar.'
+    const partsNote = currentPart <= 1
+      ? 'Nota: Solo se completó la introducción. Competencias e indicadores sin evaluar.'
+      : currentPart === 2
+      ? 'Nota: Se completaron preguntas base y competencias. Indicadores de idoneidad sin evaluar.'
       : 'Entrevista completada.';
 
     setTranscript(prev => [...prev, { role: 'system', text: partsNote }]);
