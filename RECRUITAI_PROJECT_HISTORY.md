@@ -1897,3 +1897,51 @@ Historial guardado automáticamente al terminar cada simulación.
 - fix: skill score key normalization — fuzzy match + explicit prompt keys
 - feat: UI polish — mode cards, idle screen, progress, processing, result card
 - docs: RECRUITAI_PROJECT_HISTORY — cuarta parte 7 abril
+
+---
+
+## Sesión 7 abril 2026 (quinta parte) — overhaul completo simulación
+
+### Fixes de voz (GROUP A)
+- A1: Watchdog ref para animación de Ana — no se apaga durante streaming
+  de audio. keepAnaSpeaking() resetea timeout en cada delta event.
+- A2: Transcript capturado via transcriptRef.current — evita problema de
+  estado asíncrono de React. onInterviewEnd pasa el transcript como argumento.
+- A3: finalTranscriptRef en InterviewSimulation para capturar el transcript
+  en el momento exacto que onInterviewEnd dispara, antes del setPhase.
+- A4: response.create en dc.onopen — Ana habla primera sin esperar input.
+  ENTREVISTA_FINALIZADA matching robusto con toLowerCase().includes().
+
+### JSX conectado al CSS (GROUP B + C)
+- B1: Modo voz activo reemplazado con visualizador de audio completo:
+  .isim-voice-stage, .isim-voice-avatar, .isim-soundwave, .isim-bar
+  Estados: ana_speaking (navy) / user_speaking (green) / idle (border)
+  Solo últimas 4 burbujas del transcript visible. Botón Finalizar abajo.
+- C1: Mode selector con feature bullets (check verde / warning amber por feature)
+- C2: Idle subtitle en lenguaje de usuario: "14 preguntas · ~21 min · 3 partes"
+- C3: Processing steps: "Entrevista registrada / Analizando / Generando informe"
+- C4: Score card usa .isim-score-card con sombra. Veredicto dentro del card.
+- C5: Completion summary con barras por parte en pantalla resultado.
+- C6: Dimensiones no evaluadas muestran "No evaluado" en gris (no 0/10).
+  Si Parte 3 no completada: banner "Esta sección no se evaluó."
+
+### Lógica de negocio (GROUP D)
+- D1: Pantalla "Entrevista no completada" si < 5 respuestas. Sin API call.
+  Sin guardar historial. Botones: Repetir (vuelve a idle) / Volver al inicio.
+- D2: partsCompleted siempre guardado en result antes de setResult.
+- D3: normalizeScores() aplicado en los 3 lugares de setResult.
+  Keys explícitos en el prompt de scoring para evitar variaciones de Claude.
+
+### Historial (GROUP E)
+- E1: e.stopPropagation() en todos los botones de acción del historial.
+- E2: getDimLabel() helper — labels correctos en lugar de keys raw.
+- E3: Transcript section ordenada con header + mensaje si está vacío.
+- E4: Botón "Limpiar entradas vacías" para borrar sesiones rotas.
+
+### Estado de la app tras esta sesión
+- Flujo voz: Ana habla primero → animación correcta todo el tiempo →
+  transcript capturado → auto-fin robusto → scoring con keys correctos
+- Flujo texto: 3 partes con transiciones → scoring → resultado completo
+- Regla: < 5 respuestas = pantalla incompleta, sin API, sin historial
+- Resultado: score card con sombra, completion summary, no-evaluado claro
+- Historial: expandible, labels correctos, transcript ordenado
