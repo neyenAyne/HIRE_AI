@@ -701,29 +701,28 @@ export default function InterviewSimulation() {
             <span className="isim-ana-label-sm">Ana · Asistente EULEN</span>
             <span className="isim-part-badge">Parte {currentPart} de 3</span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 4 }}>
-            Parte {currentPart} de 3 · Pregunta {currentQuestion + 1}
+          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: '0 0 8px' }}>
+            {currentPart === 1 && `Pregunta ${currentQuestion + 1} de ${questions.length}`}
+            {currentPart === 2 && `Competencia ${currentQuestion + 1} de ${skillDimensions.filter(s => s.enabled !== false).length}`}
+            {currentPart === 3 && `Indicador ${currentQuestion + 1} de ${reliabilityDimensions.filter(r => r.enabled !== false).length}`}
+          </p>
+
+          {/* Show only the last Ana question */}
+          <div className="isim-current-question">
+            <span className="isim-turn-label">Ana</span>
+            <div className="isim-bubble isim-bubble-ana">
+              {transcript.filter(t => t.role === 'ana').slice(-1)[0]?.text || ''}
+            </div>
           </div>
 
-          <div className="isim-transcript">
-            {transcript.map((turn, i) => (
-              turn.role === 'system' ? (
-                <div key={i} className="isim-part-banner">
-                  <CheckCircle size={14} /> {turn.text}
-                </div>
-              ) : (
-                <div key={i} className={`isim-turn isim-turn-${turn.role}`}>
-                  <span className="isim-turn-label">
-                    {turn.role === 'ana' ? 'Ana' : 'Tú'}
-                  </span>
-                  <div className={`isim-bubble isim-bubble-${turn.role}`}>
-                    {turn.text}
-                  </div>
-                </div>
-              )
-            ))}
-            <div ref={transcriptEndRef} />
-          </div>
+          {/* Part transition banners */}
+          {partBanners.length > 0 && partBanners.map(p => (
+            <div key={`banner-${p}`} className="isim-part-banner">
+              <CheckCircle size={14} />
+              {p === 1 && 'Parte 1 completada · Iniciando evaluación de competencias'}
+              {p === 2 && 'Parte 2 completada · Iniciando indicadores de idoneidad'}
+            </div>
+          ))}
 
           <div className="isim-end-row">
             {!confirmingEnd ? (
@@ -808,20 +807,6 @@ export default function InterviewSimulation() {
               </div>
             );
           })()}
-
-          {transcript.filter(t => t.role !== 'system').length > 0 && (
-            <div className="isim-transcript" style={{ maxHeight: 180, fontSize: 13 }}>
-              {transcript.filter(t => t.role !== 'system').slice(-4).map((turn, i) => (
-                <div key={i} className={`isim-turn isim-turn-${turn.role === 'ana' ? 'ana' : 'user'}`}>
-                  <span className="isim-turn-label">{turn.role === 'ana' ? 'Ana' : 'Tú'}</span>
-                  <div className={`isim-bubble isim-bubble-${turn.role === 'ana' ? 'ana' : 'user'}`} style={{ padding: '6px 10px', fontSize: 12 }}>
-                    {turn.text}
-                  </div>
-                </div>
-              ))}
-              <div ref={transcriptEndRef} />
-            </div>
-          )}
 
           {partBanners.map(p => (
             <div key={`banner-${p}`} className="isim-part-banner">
@@ -1696,6 +1681,15 @@ export default function InterviewSimulation() {
           gap: 6px;
         }
         .isim-end-btn:hover { background: var(--red-bg); }
+
+        /* ── Current question bubble ── */
+        .isim-current-question {
+          display: flex; flex-direction: column; gap: 4px;
+          padding: 12px 16px;
+          background: var(--bg-page);
+          border: 1px solid var(--border);
+          border-radius: var(--radius-lg);
+        }
 
         /* ── Incomplete ── */
         .isim-incomplete { display:flex; flex-direction:column; align-items:center; text-align:center; gap:16px; padding:48px 24px; width:100%; max-width:520px; }
