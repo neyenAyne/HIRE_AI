@@ -1945,3 +1945,35 @@ Historial guardado automáticamente al terminar cada simulación.
 - Regla: < 5 respuestas = pantalla incompleta, sin API, sin historial
 - Resultado: score card con sombra, completion summary, no-evaluado claro
 - Historial: expandible, labels correctos, transcript ordenado
+
+---
+
+## Sesión 7 abril 2026 (sexta parte) — voice mode complete fix
+
+### Problemas detectados en prueba real de voz
+1. Ana hablaba en inglés al conectar → Fixed: language override absoluto
+   al top del system prompt antes de cualquier otra instrucción
+2. Transcript vacío en voz → Fixed: captura via response.audio_transcript.done
+   + conversation.item.input_audio_transcription.completed
+3. Entrevista no terminaba automáticamente → Fixed: detección robusta en
+   response.output_item.done con helper functions detectsEndMarker/Part1/Part2
+4. onInterviewEnd recibía transcript vacío → Fixed: finalTranscriptRef
+   captura el transcript síncrono antes del disconnect
+5. Conteo de 5 respuestas bloqueaba voz → Fixed: mínimo solo aplica a
+   modo texto. Voz siempre genera scoring.
+6. Animación de Ana se apagaba → Fixed: watchdog keepAnaSpeaking() en
+   response.audio.delta y response.audio.done
+7. Ana no hablaba primera → Fixed: response.create en dc.onopen con
+   instrucciones en español
+
+### Arquitectura de captura de transcript de voz (definitiva)
+Ana: response.audio_transcript.done → addToTranscript('ana', transcript)
+User: conversation.item.input_audio_transcription.completed → addToTranscript('user', transcript)
+End: response.output_item.done + response.audio_transcript.done → detectsEndMarker()
+
+### Estado del modo voz tras estos fixes
+- Ana habla en español desde la primera palabra
+- Transcript se captura correctamente para ambos lados
+- Entrevista termina automáticamente sin click
+- Scoring siempre aparece, incluso con transcript parcial
+- Animación de barras funciona durante toda la respuesta de Ana
