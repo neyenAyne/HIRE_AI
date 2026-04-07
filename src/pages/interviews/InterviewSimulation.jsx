@@ -484,7 +484,7 @@ export default function InterviewSimulation() {
         skillScores: resultData.skillScores || {},
         reliabilityScores: resultData.reliabilityScores || {},
         transcript: transcriptData.filter(t => t.role !== 'system'),
-        partsCompleted: currentPart,
+        partsCompleted: resultData.partsCompleted ?? currentPart,
       };
       history.unshift(entry);
       localStorage.setItem('recruitai_sim_history', JSON.stringify(history.slice(0, 50)));
