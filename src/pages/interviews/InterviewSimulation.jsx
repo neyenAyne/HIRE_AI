@@ -127,16 +127,20 @@ export default function InterviewSimulation() {
       setPartBanners(prev => [...prev, partNum]);
     }, []),
     onInterviewEnd: useCallback((finalTranscript) => {
-      const captured = (finalTranscript && finalTranscript.length > 0)
+      // 1. Capture transcript before anything else
+      const captured = (Array.isArray(finalTranscript) && finalTranscript.length > 0)
         ? [...finalTranscript]
-        : [];
+        : [...transcript];
+      // 2. Store in ref synchronously
       finalTranscriptRef.current = captured;
+      // 3. Update React state
+      if (captured.length > 0) setTranscript(captured);
+      // 4. Only then disconnect and start processing
       setTimeout(() => {
         realtime.disconnect();
         setPhase('processing');
       }, 1500);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []),
+    }, [transcript]),
   });
 
   /* ── derived (memoized to avoid re-parsing localStorage every render) ── */
@@ -459,21 +463,22 @@ export default function InterviewSimulation() {
 
   /* ── END INTERVIEW EARLY ── */
   function confirmEnd() {
-    // Capture transcript before disconnect clears WebRTC state
-    const currentVoiceTranscript = realtime.transcript?.length > 0
+    // 1. Capture transcript first
+    const voiceTranscript = (realtime.transcript && realtime.transcript.length > 0)
       ? [...realtime.transcript]
       : [...transcript];
-    finalTranscriptRef.current = currentVoiceTranscript;
+    finalTranscriptRef.current = voiceTranscript;
+    if (voiceTranscript.length > 0) setTranscript(voiceTranscript);
 
-    if (mode === 'voice') realtime.disconnect();
-
+    // 2. Build partial note
     const partsNote = currentPart <= 1
-      ? 'Nota: Solo se completó la introducción. Competencias e indicadores sin evaluar.'
+      ? 'Nota: Solo se completó la introducción.'
       : currentPart === 2
-      ? 'Nota: Se completaron preguntas base y competencias. Indicadores de idoneidad sin evaluar.'
+      ? 'Nota: Se completaron preguntas base y competencias. Indicadores sin evaluar.'
       : 'Entrevista completada.';
 
-    setTranscript(prev => [...prev, { role: 'system', text: partsNote }]);
+    // 3. Disconnect and process
+    if (mode === 'voice') realtime.disconnect();
     setConfirmingEnd(false);
     setPhase('processing');
   }
@@ -485,25 +490,30 @@ export default function InterviewSimulation() {
   /* ── SAVE TO HISTORY ── */
   function saveToHistory(resultData, transcriptData, savedJobId, savedMode) {
     try {
-      const history = JSON.parse(localStorage.getItem('recruitai_sim_history') || '[]');
+      // ALWAYS read current state first — never overwrite from scratch
+      const existing = JSON.parse(localStorage.getItem('recruitai_sim_history') || '[]');
       const entry = {
         id: 'sim-' + Date.now(),
         timestamp: new Date().toISOString(),
         jobId: savedJobId,
         mode: savedMode,
         scoreGlobal: resultData.scoreGlobal ?? resultData.score ?? 0,
-        verdict: resultData.verdict,
-        summary: resultData.summary,
-        recommendation: resultData.recommendation,
+        verdict: resultData.verdict || 'Sin veredicto',
+        summary: resultData.summary || '',
+        recommendation: resultData.recommendation || '',
         skillScores: resultData.skillScores || {},
         reliabilityScores: resultData.reliabilityScores || {},
-        transcript: transcriptData.filter(t => t.role !== 'system'),
-        partsCompleted: resultData.partsCompleted ?? currentPart,
+        transcript: Array.isArray(transcriptData)
+          ? transcriptData.filter(function(t) { return t.role !== 'system'; })
+          : [],
+        partsCompleted: resultData.partsCompleted ?? currentPart ?? 0,
       };
-      history.unshift(entry);
-      localStorage.setItem('recruitai_sim_history', JSON.stringify(history.slice(0, 50)));
+      // Prepend new entry, keep max 100 entries
+      const updated = [entry].concat(existing).slice(0, 100);
+      localStorage.setItem('recruitai_sim_history', JSON.stringify(updated));
     } catch (err) {
-      console.error('Could not save to history:', err);
+      // NEVER throw — history save is non-fatal, interview continues
+      console.error('History save failed (non-fatal):', err);
     }
   }
 
