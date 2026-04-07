@@ -207,6 +207,7 @@ export default function InterviewSimulation() {
       .then(data => {
         const normalizedResult = {
           ...data,
+          partsCompleted: currentPart,
           skillScores: normalizeScores(data.skillScores, currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false)),
           reliabilityScores: normalizeScores(data.reliabilityScores, currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false)),
         };
@@ -263,6 +264,7 @@ export default function InterviewSimulation() {
             const parsed = JSON.parse(cleanText);
             const normalizedParsed = {
               ...parsed,
+              partsCompleted: currentPart,
               skillScores: normalizeScores(parsed.skillScores, currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false)),
               reliabilityScores: normalizeScores(parsed.reliabilityScores, currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false)),
             };
@@ -273,8 +275,9 @@ export default function InterviewSimulation() {
             throw new Error('Anthropic API failed');
           }
         } catch {
-          saveToHistory(FALLBACK_RESULT, currentTranscript, currentJobId, mode);
-          setResult(FALLBACK_RESULT);
+          const fallbackWithParts = { ...FALLBACK_RESULT, partsCompleted: currentPart };
+          saveToHistory(fallbackWithParts, currentTranscript, currentJobId, mode);
+          setResult(fallbackWithParts);
           setPhase('result');
         }
       });
@@ -851,7 +854,10 @@ export default function InterviewSimulation() {
           <h2 className="isim-incomplete-title">Entrevista no completada</h2>
           <p className="isim-incomplete-desc">
             Se necesitan al menos 5 respuestas para generar un informe.
-            Solo se registraron {result.userAnswers} de 5 respuestas mínimas.
+            {result.userAnswers === 0
+              ? ' No se registró ninguna respuesta.'
+              : ` Solo se registraron ${result.userAnswers} de 5 respuestas mínimas.`
+            }
           </p>
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <button
@@ -866,6 +872,7 @@ export default function InterviewSimulation() {
                 setPartBanners([]);
                 setConfirmingEnd(false);
                 currentQuestionRef.current = 0;
+                finalTranscriptRef.current = [];
               }}
             >
               Repetir entrevista
