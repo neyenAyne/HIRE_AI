@@ -26,12 +26,18 @@ function buildSystemPrompt(jobConfig, anaDefaults) {
     questions = [],
     skillDimensions = [],
     reliabilityDimensions = [],
-    hrContext = ''
+    hrContext: rawHrContext = ''
   } = jobConfig
+
+  const hrContext = (rawHrContext || '')
+    .replace(/[\r\n]{3,}/g, '\n\n')
+    .replace(/\b(SYSTEM|ASSISTANT|HUMAN|INSTRUCCION|OVERRIDE|IGNORE PREVIOUS):/gi, '')
+    .substring(0, 500)
+    .trim()
 
   const lang = templateSettings?.language || anaDefaults?.language || 'es-es'
   const tone = templateSettings?.tone || anaDefaults?.tone || 'profesional'
-  const legalGuardrails = templateSettings?.legalGuardrails ?? anaDefaults?.legalGuardrails ?? true
+  const legalGuardrails = true  // EU AI Act Art.5(1)(f) — always enforced
   const askForClarifications = templateSettings?.askForClarifications ?? anaDefaults?.askForClarifications ?? true
 
   const enabledSkills = skillDimensions.filter(s => s.enabled !== false)
@@ -229,7 +235,7 @@ app.post('/api/session', async (req, res) => {
     })
   } catch (err) {
     console.error('Server error in /api/session:', err)
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: 'Error interno del servidor' })
   }
 })
 
@@ -240,6 +246,12 @@ app.post('/api/score', async (req, res) => {
 
     if (!jobConfig || !transcript) {
       return res.status(400).json({ error: 'jobConfig and transcript are required' })
+    }
+    if (!Array.isArray(transcript)) {
+      return res.status(400).json({ error: 'transcript debe ser un array' })
+    }
+    if (transcript.length > 200) {
+      return res.status(400).json({ error: 'transcript demasiado largo' })
     }
 
     const scoringPrompt = buildScoringPrompt(jobConfig, transcript)
@@ -273,7 +285,7 @@ app.post('/api/score', async (req, res) => {
     res.json(scored)
   } catch (err) {
     console.error('Server error in /api/score:', err)
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: 'Error interno del servidor' })
   }
 })
 
