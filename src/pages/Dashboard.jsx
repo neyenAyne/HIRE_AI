@@ -197,7 +197,7 @@ function ROIStrip({ candidates }) {
   return (
     <div style={{
       display: 'flex', gap: 1, background: 'var(--navy)',
-      borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: 4,
+      borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: 20,
     }}>
       {[
         { value: counts.processed, label: 'candidaturas procesadas por IA' },
@@ -270,28 +270,20 @@ export default function Dashboard() {
 
       {/* Row 1 — Operational KPI cards */}
       <div className="kpi-grid">
-        {kpis.map(({ icon: Icon, value, label, sub, urgent, warn, href }) => {
-          const isWarn = warn && value > 0;
-          const isUrgent = urgent && value > 0;
-          const isOk = value === 0;
-          return (
-            <div
-              key={label}
-              className={`kpi-card kpi-card-clickable${isWarn ? ' kpi-card--warn' : ''}`}
-              style={{ cursor: 'pointer' }}
-              onClick={() => navigate(href)}
-            >
-              <div className={`kpi-icon-wrap${isUrgent ? ' kpi-icon--urgent' : ''}${isOk ? ' kpi-icon--ok' : ''}`}>
-                <Icon size={15} />
-              </div>
-              <div className={`kpi-value${isWarn ? ' kpi-value--warn' : ''}${isOk ? ' kpi-value--ok' : ''}`}>
-                {value}
-              </div>
-              <div className="kpi-label">{label}</div>
-              <div className="kpi-sub">{sub}</div>
+        {kpis.map(({ icon: Icon, value, label, sub, urgent, href }) => (
+          <div
+            key={label}
+            className={`kpi-card${urgent && value > 0 ? ' kpi-card--urgent' : ''}`}
+            onClick={() => navigate(href)}
+          >
+            <div className="kpi-icon-wrap">
+              <Icon size={20} />
             </div>
-          );
-        })}
+            <div className="kpi-value">{value}</div>
+            <div className="kpi-label">{label}</div>
+            <div className="kpi-sub">{sub}</div>
+          </div>
+        ))}
       </div>
 
       {/* Row 1b — Next action card */}
@@ -362,7 +354,7 @@ export default function Dashboard() {
           flex-direction: column;
           gap: 20px;
         }
-        .dash-header { margin-bottom: 2px; }
+        .dash-header { margin-bottom: 2px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
         .dash-title {
           font-size: 22px;
           font-weight: 700;
@@ -380,79 +372,50 @@ export default function Dashboard() {
         .kpi-grid {
           display: grid;
           grid-template-columns: repeat(5, 1fr);
-          gap: 14px;
+          gap: 12px;
         }
         .kpi-card {
-          background: var(--bg);
-          border: 1px solid var(--border);
+          background: var(--bg-card);
+          border: 1.5px solid var(--border);
           border-radius: var(--radius-lg);
-          padding: 18px 20px;
+          padding: 20px 24px;
           position: relative;
           display: flex;
           flex-direction: column;
+          gap: 4px;
+          cursor: pointer;
+          transition: box-shadow 0.15s;
         }
-        .kpi-card--warn {
-          background: var(--yellow-bg);
-          border-color: var(--yellow);
+        .kpi-card:hover {
+          box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .kpi-card--urgent {
+          border-left: 3px solid var(--yellow);
         }
         .kpi-icon-wrap {
           position: absolute;
           top: 16px;
           right: 16px;
-          width: 30px;
-          height: 30px;
-          border-radius: var(--radius);
-          background: var(--blue-pale);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--blue);
-        }
-        .kpi-icon--urgent {
-          background: var(--yellow-bg);
-          border: 1px solid var(--yellow);
-          color: var(--yellow);
-        }
-        .kpi-icon--ok {
-          background: var(--green-bg);
-          border: 1px solid var(--green);
-          color: var(--green);
-        }
-        .kpi-card--warn .kpi-icon-wrap {
-          background: var(--yellow-bg);
-          border: 1px solid var(--yellow);
-          color: var(--yellow);
+          color: var(--text-3);
         }
         .kpi-value {
-          font-size: 32px;
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 28px;
           font-weight: 700;
           color: var(--navy);
-          font-family: 'IBM Plex Mono', monospace;
-          line-height: 1.1;
-          margin-bottom: 4px;
-          padding-right: 36px;
+          line-height: 1;
+          letter-spacing: -0.02em;
         }
-        .kpi-value--warn { color: var(--yellow); }
-        .kpi-value--ok { color: var(--green); }
         .kpi-label {
           font-size: 13px;
-          font-weight: 500;
-          color: var(--text-2);
+          font-weight: 600;
+          color: var(--text-1);
+          margin: 0;
         }
         .kpi-sub {
           font-size: 11px;
           color: var(--text-3);
-          margin-top: 2px;
-        }
-
-        /* Clickable KPI cards */
-        .kpi-card-clickable {
-          cursor: pointer;
-          transition: transform 150ms ease, box-shadow 150ms ease;
-        }
-        .kpi-card-clickable:hover {
-          transform: translateY(-2px);
-          box-shadow: var(--shadow-sm);
+          margin: 0;
         }
 
         /* Next action card */
@@ -476,16 +439,16 @@ export default function Dashboard() {
           gap: 16px;
         }
         .chart-panel {
-          background: var(--bg);
-          border: 1px solid var(--border);
+          background: var(--bg-card);
+          border: 1.5px solid var(--border);
           border-radius: var(--radius-lg);
-          padding: 18px 20px;
+          padding: 20px 24px;
         }
         .chart-panel-wide { flex: 3; }
         .chart-panel-narrow { flex: 2; }
         .chart-title {
           font-size: 14px;
-          font-weight: 600;
+          font-weight: 700;
           color: var(--navy);
           margin: 0;
         }
