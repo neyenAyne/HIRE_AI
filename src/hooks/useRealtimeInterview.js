@@ -237,7 +237,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
               type: 'response.create',
               response: {
                 modalities: ['text', 'audio'],
-                instructions: 'Start the interview now. Begin with your introduction and ask the first question immediately. Do not wait for the candidate to speak first.'
+                instructions: 'Empieza la entrevista ahora mismo en español. Preséntate y haz la primera pregunta inmediatamente. No esperes a que el candidato hable primero.'
               }
             }))
           }
