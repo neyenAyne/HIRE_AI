@@ -2061,3 +2061,21 @@ Las simulaciones de voz no se guardaban correctamente porque:
 - InterviewHistory.jsx:9 — READ (getItem) — SAFE
 - InterviewHistory.jsx:49 — SINGLE DELETE (setItem filtered) — SAFE
 - InterviewHistory.jsx:56 — CLEAR ALL (removeItem, user-initiated only) — SAFE
+
+---
+
+## Sesión 7 abril 2026 (undécima parte) — transcript limpio + solo en resultado
+
+### Transcript solo en pantalla de resultado
+- Modo texto: eliminado el scroll de transcript en tiempo real. Muestra
+  solo la última pregunta de Ana + indicador "Pregunta X de Y"
+- Modo voz: eliminado el transcript compacto (últimas 4 burbujas).
+  Solo visualizador de audio durante la llamada
+- Transcript completo sigue colapsable en pantalla de resultado
+
+### Filtro de fillers del transcript de voz
+- isFillerResponse() helper en useRealtimeInterview.js filtra:
+  respuestas < 10 caracteres + acknowledgements automáticos
+  (Thank you, Yeah, Okay, Sure, Got it, etc. + equivalentes en español)
+- Aplicado en addToTranscript() y response.audio_transcript.done
+- Scoring prompt filtra turnos < 10 chars del transcriptText
