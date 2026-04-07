@@ -4,6 +4,7 @@ import {
   ChevronDown, ChevronUp, Send, MessageSquare, Mic,
   ArrowLeft, StopCircle, AlertCircle, ChevronRight
 } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useRealtimeInterview } from '../../hooks/useRealtimeInterview';
 import { securityQuestions, cleaningQuestions, getQuestionsForJob } from '../../data/interviewQuestions';
@@ -98,10 +99,17 @@ function normalizeScores(apiScores, dimensions) {
 
 export default function InterviewSimulation() {
   const { addToast } = useApp();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const urlCandidateId = searchParams.get('candidateId');
+  const urlJobId = searchParams.get('jobId');
+  const urlMode = searchParams.get('mode');
+  const urlAutostart = searchParams.get('autostart') === 'true';
 
   /* ── state ── */
   const [mode, setMode] = useState('selector');       // 'selector' | 'text' | 'voice'
   const [jobId, setJobId] = useState(null);
+  const [candidateId, setCandidateId] = useState(null);
   const [phase, setPhase] = useState('idle');          // 'idle'|'connecting'|'active'|'processing'|'result'
   const [currentPart, setCurrentPart] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -112,6 +120,8 @@ export default function InterviewSimulation() {
   const [processingStep, setProcessingStep] = useState(0);
   const [partBanners, setPartBanners] = useState([]);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [displayScore, setDisplayScore] = useState(0);
+  const [thinkingDots, setThinkingDots] = useState('');
 
   const transcriptEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -168,6 +178,60 @@ export default function InterviewSimulation() {
       inputRef.current?.focus();
     }
   }, [phase, mode, transcript]);
+
+  /* ── URL params: pre-configure from external navigation ── */
+  useEffect(() => {
+    if (urlCandidateId && urlJobId && urlMode) {
+      setMode(urlMode);
+      setJobId(urlJobId);
+      setCandidateId(urlCandidateId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* ── autostart: begin interview automatically from URL ── */
+  useEffect(() => {
+    if (urlAutostart && mode !== 'selector' && jobId && phase === 'idle') {
+      const t = setTimeout(() => {
+        if (mode === 'voice') startVoiceInterview();
+        else startTextInterview();
+      }, 800);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobId, mode, urlAutostart, phase]);
+
+  /* ── animated score counter (Feature #2) ── */
+  useEffect(() => {
+    if (phase !== 'result' || !result || result.incomplete) return;
+    const target = result.scoreGlobal ?? result.score ?? 0;
+    if (target === 0) { setDisplayScore(0); return; }
+    const duration = 1500;
+    const steps = 60;
+    const increment = target / steps;
+    let current = 0;
+    const interval = setInterval(() => {
+      current += increment;
+      if (current >= target) {
+        setDisplayScore(Math.round(target));
+        clearInterval(interval);
+      } else {
+        setDisplayScore(Math.round(current));
+      }
+    }, duration / steps);
+    return () => clearInterval(interval);
+  }, [phase, result]);
+
+  /* ── thinking dots animation (Feature #3) ── */
+  useEffect(() => {
+    if (realtime.status !== 'active') { setThinkingDots(''); return; }
+    let count = 0;
+    const interval = setInterval(() => {
+      count = (count + 1) % 4;
+      setThinkingDots('.'.repeat(count));
+    }, 400);
+    return () => clearInterval(interval);
+  }, [realtime.status]);
 
   /* ── cleanup pending timeouts on unmount ── */
   useEffect(() => {
@@ -235,7 +299,10 @@ export default function InterviewSimulation() {
           skillScores: normalizeScores(data.skillScores, currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false)),
           reliabilityScores: normalizeScores(data.reliabilityScores, currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false)),
         };
-        saveToHistory(normalizedResult, currentTranscript, currentJobId, mode);
+        if (saveToHistory(normalizedResult, currentTranscript, currentJobId, mode)) {
+          addToast('Entrevista guardada en historial', 'success');
+        }
+        if (candidateId) saveToCandidateProfile(normalizedResult, candidateId);
         setResult(normalizedResult);
         setPhase('result');
       })
@@ -293,7 +360,10 @@ export default function InterviewSimulation() {
               skillScores: normalizeScores(parsed.skillScores, currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false)),
               reliabilityScores: normalizeScores(parsed.reliabilityScores, currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false)),
             };
-            saveToHistory(normalizedParsed, currentTranscript, currentJobId, mode);
+            if (saveToHistory(normalizedParsed, currentTranscript, currentJobId, mode)) {
+              addToast('Entrevista guardada en historial', 'success');
+            }
+            if (candidateId) saveToCandidateProfile(normalizedParsed, candidateId);
             setResult(normalizedParsed);
             setPhase('result');
           } else {
@@ -301,7 +371,10 @@ export default function InterviewSimulation() {
           }
         } catch {
           const fallbackWithParts = { ...FALLBACK_RESULT, partsCompleted: currentPart };
-          saveToHistory(fallbackWithParts, currentTranscript, currentJobId, mode);
+          if (saveToHistory(fallbackWithParts, currentTranscript, currentJobId, mode)) {
+            addToast('Entrevista guardada en historial', 'success');
+          }
+          if (candidateId) saveToCandidateProfile(fallbackWithParts, candidateId);
           setResult(fallbackWithParts);
           setPhase('result');
         }
@@ -512,9 +585,38 @@ export default function InterviewSimulation() {
       // Prepend new entry, keep max 100 entries
       const updated = [entry].concat(existing).slice(0, 100);
       localStorage.setItem('recruitai_sim_history', JSON.stringify(updated));
+      return true;
     } catch (err) {
       // NEVER throw — history save is non-fatal, interview continues
       console.error('History save failed (non-fatal):', err);
+      return false;
+    }
+  }
+
+  /* ── SAVE RESULT TO CANDIDATE PROFILE ── */
+  function saveToCandidateProfile(resultData, candId) {
+    try {
+      const candidates = JSON.parse(localStorage.getItem('recruitai_candidates') || '[]');
+      const idx = candidates.findIndex(c => c.id === candId);
+      if (idx === -1) return;
+      const score = resultData.scoreGlobal ?? resultData.score ?? 0;
+      candidates[idx] = {
+        ...candidates[idx],
+        stage: 'entrevistado',
+        interviewScore: score,
+        interviewScoreBreakdown: resultData.skillScores || {},
+        interviewRecommendation: score >= 70 ? 'hire' : score >= 50 ? 'review' : 'reject',
+        interviewSummary: resultData.summary || '',
+        interviewRecommendationText: resultData.recommendation || '',
+        lastInterviewDate: new Date().toISOString(),
+      };
+      localStorage.setItem('recruitai_candidates', JSON.stringify(candidates));
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'recruitai_candidates',
+        newValue: JSON.stringify(candidates),
+      }));
+    } catch (err) {
+      console.error('Could not save to candidate profile:', err);
     }
   }
 
@@ -536,6 +638,9 @@ export default function InterviewSimulation() {
     setPartBanners([]);
     setInputText('');
     setConfirmingEnd(false);
+    setDisplayScore(0);
+    setThinkingDots('');
+    setCandidateId(null);
   }
 
   /* ══════════════════════════════════════════════
@@ -803,7 +908,8 @@ export default function InterviewSimulation() {
                          isUserSpeaking ? 'var(--green)' : 'var(--text-3)'
                 }}>
                   {isAnaSpeaking ? 'Ana está hablando...' :
-                   isUserSpeaking ? 'Escuchando...' : 'En llamada'}
+                   isUserSpeaking ? 'Escuchando...' :
+                   `Ana está pensando${thinkingDots}`}
                 </p>
               </div>
             );
@@ -921,7 +1027,7 @@ export default function InterviewSimulation() {
 
           {/* Score card */}
           <div className="isim-score-card">
-            <span className="isim-score-number">{result.scoreGlobal ?? result.score ?? '—'}</span>
+            <span className="isim-score-number">{displayScore}</span>
             <span className="isim-score-label">puntuación global</span>
             {result.verdict && (() => {
               const vs = verdictStyle(result.verdict);
@@ -1131,6 +1237,16 @@ export default function InterviewSimulation() {
           </div>
 
           {/* Reset */}
+          {candidateId && (
+            <button
+              className="btn"
+              style={{ border: '1.5px solid var(--navy)', color: 'var(--navy)', background: 'transparent', padding: '10px 28px' }}
+              onClick={() => navigate(`/candidato/${candidateId}`)}
+            >
+              Ver perfil actualizado →
+            </button>
+          )}
+
           <button
             className="btn"
             style={{ border: '1.5px solid var(--blue)', color: 'var(--blue)', background: 'transparent', padding: '10px 28px', marginTop: 4 }}

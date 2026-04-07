@@ -298,13 +298,24 @@ function TabInterview({ candidate, navigate }) {
       </div>
 
       {(candidate.stage === 'filtradoIA' || candidate.stage === 'entrevistaPendiente') && (
-        <button
-          className="btn btn-secondary"
-          style={{ marginTop: 16 }}
-          onClick={() => navigate('/entrevista/' + candidate.id)}
-        >
-          Abrir sala de entrevista →
-        </button>
+        <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
+          <button
+            className="btn btn-primary"
+            style={{ background: 'var(--navy)', gap: 8, display: 'flex', alignItems: 'center' }}
+            onClick={() => navigate(
+              `/entrevistas/simulacion?candidateId=${candidate.id}&jobId=${candidate.jobId}&mode=voice&autostart=true`
+            )}
+          >
+            <Mic size={16} />
+            Entrevistar con Ana
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={() => navigate('/entrevista/' + candidate.id)}
+          >
+            Sala de entrevista →
+          </button>
+        </div>
       )}
     </div>
   );

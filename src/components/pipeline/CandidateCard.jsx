@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getInitials } from '../../utils/formatters';
 import { useApp } from '../../context/AppContext';
 
@@ -113,6 +113,7 @@ function StageNuevo({ candidate }) {
 }
 
 function StageFiltradoIA({ candidate, onOpenDrawer, onSendToInterview, isFiltering, budgetPaused }) {
+  const cardNavigate = useNavigate();
   const score = candidate.aiScore ?? null;
   const scoreColor =
     score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--yellow)' : 'var(--red)';
@@ -134,10 +135,12 @@ function StageFiltradoIA({ candidate, onOpenDrawer, onSendToInterview, isFilteri
         ) : (
           <button
             className="btn btn-primary btn-sm card-action-btn"
-            onClick={() => onSendToInterview(candidate)}
+            onClick={() => cardNavigate(
+              `/entrevistas/simulacion?candidateId=${candidate.id}&jobId=${candidate.jobId}&mode=voice&autostart=true`
+            )}
             disabled={isFiltering}
           >
-            Entrevistar
+            Entrevistar con Ana
           </button>
         )}
         <button
