@@ -828,6 +828,44 @@ export default function InterviewSimulation() {
           {/* Summary */}
           <p className="isim-summary">{result.summary}</p>
 
+          {/* ── COMPLETION SUMMARY ── */}
+          {(() => {
+            const pc = result.partsCompleted ?? currentPart;
+            const totalSkillsCount = skillDimensions.filter(s => s.enabled !== false).length;
+            const totalIndicatorsCount = reliabilityDimensions.filter(r => r.enabled !== false).length;
+            const p1 = pc >= 1 ? 100 : 0;
+            const p2 = pc >= 2 ? 100 : 0;
+            const p3 = pc >= 3 ? 100 : 0;
+            return (
+              <div className="isim-completion-summary">
+                <div className="isim-completion-title">Cobertura de la entrevista</div>
+                <div className="isim-completion-parts">
+                  <div className="isim-completion-part">
+                    <span className="isim-completion-part-label">Parte 1 · Preguntas base</span>
+                    <div className="isim-completion-bar-bg">
+                      <div className="isim-completion-bar-fill" style={{ width: p1 + '%', background: p1 === 100 ? 'var(--green)' : 'var(--yellow)' }} />
+                    </div>
+                    <span className="isim-completion-pct">{p1}%</span>
+                  </div>
+                  <div className="isim-completion-part">
+                    <span className="isim-completion-part-label">Parte 2 · Competencias ({totalSkillsCount} dimensiones)</span>
+                    <div className="isim-completion-bar-bg">
+                      <div className="isim-completion-bar-fill" style={{ width: p2 + '%', background: p2 === 100 ? 'var(--green)' : 'var(--border)' }} />
+                    </div>
+                    <span className="isim-completion-pct" style={{ color: p2 === 0 ? 'var(--text-3)' : 'var(--text-1)' }}>{p2 === 0 ? 'No completada' : p2 + '%'}</span>
+                  </div>
+                  <div className="isim-completion-part">
+                    <span className="isim-completion-part-label">Parte 3 · Indicadores ({totalIndicatorsCount} dimensiones)</span>
+                    <div className="isim-completion-bar-bg">
+                      <div className="isim-completion-bar-fill" style={{ width: p3 + '%', background: p3 === 100 ? 'var(--green)' : 'var(--border)' }} />
+                    </div>
+                    <span className="isim-completion-pct" style={{ color: p3 === 0 ? 'var(--text-3)' : 'var(--text-1)' }}>{p3 === 0 ? 'No completada' : p3 + '%'}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* ── SKILL SCORES ── */}
           {skillDimensions.filter(s => s.enabled !== false).length > 0 && result.skillScores && (
             <div style={{ width: '100%', maxWidth: 560 }}>
@@ -835,7 +873,18 @@ export default function InterviewSimulation() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {skillDimensions.filter(s => s.enabled !== false).map(skill => {
                   const sc = result.skillScores[skill.key];
-                  const score = sc?.score ?? 0;
+                  const wasEvaluated = sc && sc.justification && sc.score > 0;
+                  if (!wasEvaluated) {
+                    return (
+                      <div key={skill.key} className="isim-skill-row">
+                        <div className="isim-skill-header">
+                          <span className="isim-skill-label">{skill.label}</span>
+                          <span className="isim-skill-justification">No se evaluó en esta entrevista</span>
+                        </div>
+                      </div>
+                    );
+                  }
+                  const score = sc.score;
                   const color = barColor(score);
                   return (
                     <div key={skill.key} className="isim-skill-row">
@@ -849,7 +898,7 @@ export default function InterviewSimulation() {
                           style={{ width: `${score * 10}%` }}
                         />
                       </div>
-                      {sc?.justification && (
+                      {sc.justification && (
                         <span className="isim-skill-justification">{sc.justification}</span>
                       )}
                     </div>
@@ -860,36 +909,54 @@ export default function InterviewSimulation() {
           )}
 
           {/* ── RELIABILITY SCORES ── */}
-          {reliabilityDimensions.filter(r => r.enabled !== false).length > 0 && result.reliabilityScores && (
+          {reliabilityDimensions.filter(r => r.enabled !== false).length > 0 && (
             <div style={{ width: '100%', maxWidth: 560 }}>
               <div className="isim-section-title">Indicadores de idoneidad</div>
               <div className="isim-eu-notice">
                 <AlertTriangle size={12} /> No analiza voz · EU AI Act Art.5
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {reliabilityDimensions.filter(r => r.enabled !== false).map(ind => {
-                  const sc = result.reliabilityScores[ind.key];
-                  const score = sc?.score ?? 0;
-                  const color = barColor(score);
-                  return (
-                    <div key={ind.key} className="isim-skill-row">
-                      <div className="isim-skill-header">
-                        <span className="isim-skill-label">{ind.label}</span>
-                        <span className="isim-skill-score">{score}/10</span>
+              {(result.partsCompleted ?? currentPart) < 3 ? (
+                <div className="isim-not-evaluated-banner">
+                  <Info size={14} />
+                  Esta sección no se evaluó. Para obtener indicadores de idoneidad es necesario completar las 3 partes de la entrevista.
+                </div>
+              ) : result.reliabilityScores ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {reliabilityDimensions.filter(r => r.enabled !== false).map(ind => {
+                    const sc = result.reliabilityScores[ind.key];
+                    const wasEvaluated = sc && sc.justification && sc.score > 0;
+                    if (!wasEvaluated) {
+                      return (
+                        <div key={ind.key} className="isim-skill-row">
+                          <div className="isim-skill-header">
+                            <span className="isim-skill-label">{ind.label}</span>
+                            <span className="isim-skill-justification">No se evaluó en esta entrevista</span>
+                          </div>
+                        </div>
+                      );
+                    }
+                    const score = sc.score;
+                    const color = barColor(score);
+                    return (
+                      <div key={ind.key} className="isim-skill-row">
+                        <div className="isim-skill-header">
+                          <span className="isim-skill-label">{ind.label}</span>
+                          <span className="isim-skill-score">{score}/10</span>
+                        </div>
+                        <div className="isim-skill-bar-bg">
+                          <div
+                            className={`isim-skill-bar-fill isim-skill-bar-fill--${color}`}
+                            style={{ width: `${score * 10}%` }}
+                          />
+                        </div>
+                        {sc.justification && (
+                          <span className="isim-skill-justification">{sc.justification}</span>
+                        )}
                       </div>
-                      <div className="isim-skill-bar-bg">
-                        <div
-                          className={`isim-skill-bar-fill isim-skill-bar-fill--${color}`}
-                          style={{ width: `${score * 10}%` }}
-                        />
-                      </div>
-                      {sc?.justification && (
-                        <span className="isim-skill-justification">{sc.justification}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
           )}
 
@@ -1555,6 +1622,17 @@ export default function InterviewSimulation() {
         .isim-soundwave--listening .isim-bar { background:var(--green); animation:soundBar 0.6s ease-in-out infinite alternate; animation-delay:var(--delay); }
         .isim-bar--idle { height:4px; background:var(--border); animation:none; }
         @keyframes soundBar { 0% { height:4px; opacity:0.5; } 100% { height:28px; opacity:1; } }
+
+        /* ── Completion summary ── */
+        .isim-completion-summary { width:100%; max-width:560px; background:var(--bg-page); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px 20px; }
+        .isim-completion-title { font-size:11px; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:12px; }
+        .isim-completion-parts { display:flex; flex-direction:column; gap:10px; }
+        .isim-completion-part { display:flex; align-items:center; gap:10px; }
+        .isim-completion-part-label { font-size:12px; color:var(--text-2); flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .isim-completion-bar-bg { width:80px; height:6px; background:var(--border); border-radius:3px; flex-shrink:0; }
+        .isim-completion-bar-fill { height:6px; border-radius:3px; transition:width 0.6s ease; }
+        .isim-completion-pct { font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:700; color:var(--text-1); min-width:72px; text-align:right; flex-shrink:0; }
+        .isim-not-evaluated-banner { display:flex; align-items:flex-start; gap:8px; background:var(--bg-page); border:1px solid var(--border); border-radius:var(--radius); padding:12px 16px; font-size:13px; color:var(--text-3); width:100%; line-height:1.5; }
 
         @media (max-width: 600px) {
           .isim-mode-cards { grid-template-columns: 1fr; }
