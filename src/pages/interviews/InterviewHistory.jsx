@@ -17,6 +17,16 @@ function getJobTitle(jobId) {
   } catch { return jobId; }
 }
 
+function getDimensionLabel(jobId, key, type) {
+  try {
+    const configs = JSON.parse(localStorage.getItem('recruitai_job_configs') || '{}');
+    const config = configs[jobId];
+    if (!config) return key;
+    const dims = type === 'skill' ? config.skillDimensions : config.reliabilityDimensions;
+    return dims?.find(d => d.key === key)?.label || key;
+  } catch { return key; }
+}
+
 function verdictColor(verdict) {
   if (verdict === 'Aprobado') return 'var(--green)';
   if (verdict === 'Revisar') return 'var(--yellow)';
@@ -160,6 +170,22 @@ export default function InterviewHistory() {
                   <div className="ih-body">
                     {entry.summary && <p className="ih-summary">{entry.summary}</p>}
 
+                    {/* Part completion badges */}
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                      {[1, 2, 3].map(p => (
+                        <span key={p} style={{
+                          fontSize: 11, padding: '2px 8px', borderRadius: 10,
+                          background: (entry.partsCompleted ?? 0) >= p ? 'var(--green-bg)' : 'var(--bg-page)',
+                          color: (entry.partsCompleted ?? 0) >= p ? 'var(--green)' : 'var(--text-3)',
+                          border: '1px solid',
+                          borderColor: (entry.partsCompleted ?? 0) >= p ? 'var(--green)' : 'var(--border)',
+                          fontWeight: 600,
+                        }}>
+                          Parte {p} {(entry.partsCompleted ?? 0) >= p ? '\u2713' : '\u2014'}
+                        </span>
+                      ))}
+                    </div>
+
                     {skills.length > 0 && (
                       <div>
                         <div className="ih-section-title">Requisitos del puesto</div>
@@ -170,7 +196,7 @@ export default function InterviewHistory() {
                             return (
                               <div key={key} className="ih-skill-row">
                                 <div className="ih-skill-header">
-                                  <span className="ih-skill-label">{key}</span>
+                                  <span className="ih-skill-label">{getDimensionLabel(entry.jobId, key, 'skill')}</span>
                                   <span className="ih-skill-score">{score}/10</span>
                                 </div>
                                 <div className="ih-bar-bg">
@@ -194,7 +220,7 @@ export default function InterviewHistory() {
                             return (
                               <div key={key} className="ih-skill-row">
                                 <div className="ih-skill-header">
-                                  <span className="ih-skill-label">{key}</span>
+                                  <span className="ih-skill-label">{getDimensionLabel(entry.jobId, key, 'indicator')}</span>
                                   <span className="ih-skill-score">{score}/10</span>
                                 </div>
                                 <div className="ih-bar-bg">
@@ -212,9 +238,9 @@ export default function InterviewHistory() {
                       <div className="ih-rec">{entry.recommendation}</div>
                     )}
 
-                    {entryTranscript.length > 0 && (
-                      <div>
-                        <div className="ih-section-title">Transcript</div>
+                    <div>
+                      <div className="ih-section-title">Transcript</div>
+                      {entryTranscript.length > 0 ? (
                         <div className="ih-transcript">
                           {entryTranscript.map((turn, i) => (
                             <div key={i} className={`ih-turn ${turn.role === 'ana' ? 'ih-turn-ana' : 'ih-turn-user'}`}>
@@ -225,18 +251,22 @@ export default function InterviewHistory() {
                             </div>
                           ))}
                         </div>
-                      </div>
-                    )}
+                      ) : (
+                        <p style={{ fontSize: 13, color: 'var(--text-3)', fontStyle: 'italic', padding: '8px 0', margin: 0 }}>
+                          Transcript no disponible para esta sesión.
+                        </p>
+                      )}
+                    </div>
 
                     <div className="ih-actions">
                       {confirmDelete === entry.id ? (
                         <>
                           <span style={{ fontSize: 12, color: 'var(--text-2)', alignSelf: 'center' }}>¿Borrar esta entrevista?</span>
-                          <button className="ih-del-btn" onClick={() => deleteEntry(entry.id)}>Sí, borrar</button>
-                          <button className="ih-del-btn" style={{ color: 'var(--text-3)', borderColor: 'var(--border)' }} onClick={() => setConfirmDelete(null)}>Cancelar</button>
+                          <button className="ih-del-btn" onClick={(e) => { e.stopPropagation(); deleteEntry(entry.id); }}>Sí, borrar</button>
+                          <button className="ih-del-btn" style={{ color: 'var(--text-3)', borderColor: 'var(--border)' }} onClick={(e) => { e.stopPropagation(); setConfirmDelete(null); }}>Cancelar</button>
                         </>
                       ) : (
-                        <button className="ih-del-btn" onClick={() => setConfirmDelete(entry.id)}>
+                        <button className="ih-del-btn" onClick={(e) => { e.stopPropagation(); setConfirmDelete(entry.id); }}>
                           <Trash2 size={12} /> Eliminar
                         </button>
                       )}
