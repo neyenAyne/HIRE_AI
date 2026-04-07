@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   CheckCircle, AlertTriangle, Info, Loader2,
   ChevronDown, ChevronUp, Send, MessageSquare, Mic,
-  ArrowLeft, StopCircle
+  ArrowLeft, StopCircle, AlertCircle
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useRealtimeInterview } from '../../hooks/useRealtimeInterview';
@@ -37,6 +37,10 @@ function getJobs() {
     const stored = JSON.parse(localStorage.getItem('recruitai_jobs') || '[]');
     return stored.length > 0 ? stored : fallbackJobs;
   } catch { return fallbackJobs; }
+}
+
+function countUserAnswers(t) {
+  return t.filter(turn => turn.role === 'user').length;
 }
 
 function AnaAvatar({ size = 40, pulse = false }) {
@@ -131,6 +135,19 @@ export default function InterviewSimulation() {
     const currentJobId = jobId;
     const currentTranscript = [...transcript];
     const currentJobConfig = currentJobId ? getJobConfig(currentJobId) : null;
+
+    const userAnswers = countUserAnswers(currentTranscript);
+    if (userAnswers < 5) {
+      setResult({
+        incomplete: true,
+        userAnswers: userAnswers,
+        scoreGlobal: null,
+        verdict: null,
+        summary: null,
+      });
+      setPhase('result');
+      return;
+    }
 
     setProcessingStep(0);
     const t1 = setTimeout(() => setProcessingStep(1), 100);
@@ -708,7 +725,47 @@ export default function InterviewSimulation() {
       )}
 
       {/* ═══════════ SCREEN 6: RESULT ═══════════ */}
-      {phase === 'result' && result && (
+      {/* ═══════════ INCOMPLETE ═══════════ */}
+      {phase === 'result' && result?.incomplete && (
+        <div className="isim-incomplete">
+          <div className="isim-incomplete-icon">
+            <AlertCircle size={48} />
+          </div>
+          <h2 className="isim-incomplete-title">Entrevista no completada</h2>
+          <p className="isim-incomplete-desc">
+            Se necesitan al menos 5 respuestas para generar un informe.
+            Solo se registraron {result.userAnswers} de 5 respuestas mínimas.
+          </p>
+          <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                setPhase('idle');
+                setTranscript([]);
+                setCurrentQuestion(0);
+                setCurrentPart(0);
+                setResult(null);
+                setProcessingStep(0);
+                setPartBanners([]);
+                setConfirmingEnd(false);
+                currentQuestionRef.current = 0;
+              }}
+            >
+              Repetir entrevista
+            </button>
+            <button
+              className="btn"
+              style={{ border: '1.5px solid var(--border)', color: 'var(--text-2)', background: 'transparent' }}
+              onClick={resetAll}
+            >
+              Volver al inicio
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════ SCREEN 6: RESULT ═══════════ */}
+      {phase === 'result' && result && !result.incomplete && (
         <div className="isim-result">
           {/* Green banner */}
           <div className="isim-result-banner">
@@ -1442,6 +1499,12 @@ export default function InterviewSimulation() {
           gap: 6px;
         }
         .isim-end-btn:hover { background: #FEF2F2; }
+
+        /* ── Incomplete ── */
+        .isim-incomplete { display:flex; flex-direction:column; align-items:center; text-align:center; gap:16px; padding:48px 24px; width:100%; max-width:520px; }
+        .isim-incomplete-icon { color: var(--yellow); }
+        .isim-incomplete-title { font-size:22px; font-weight:700; color:var(--navy); margin:0; }
+        .isim-incomplete-desc { font-size:14px; color:var(--text-2); line-height:1.6; margin:0; max-width:400px; }
 
         @media (max-width: 600px) {
           .isim-mode-cards { grid-template-columns: 1fr; }
