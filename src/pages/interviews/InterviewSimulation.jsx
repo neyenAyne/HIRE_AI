@@ -121,7 +121,7 @@ export default function InterviewSimulation() {
 
   /* ── realtime hook ── */
   const realtime = useRealtimeInterview({
-    onTranscriptUpdate: useCallback((t) => setTranscript([...t]), []),
+    onTranscriptUpdate: useCallback((t) => setTranscript(t), []),
     onPartComplete: useCallback((partNum) => {
       setCurrentPart(partNum);
       setPartBanners(prev => [...prev, partNum]);
