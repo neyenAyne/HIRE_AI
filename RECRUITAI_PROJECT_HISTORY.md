@@ -2030,3 +2030,34 @@ inline onClick, CORS env var, server startup logs, KanbanColumn (already fixed)
 App robusta: sin race conditions, sin memory leaks, servidor validado,
 modal de mapeo con datos reales, filtro con criterios por puesto.
 29/35 issues del audit resueltos (83%).
+
+---
+
+## Sesión 7 abril 2026 (décima parte) — historial siempre guardado
+
+### Regla permanente establecida
+recruitai_sim_history NUNCA se borra programáticamente.
+Solo el usuario puede eliminar entradas desde la UI, de forma manual y deliberada.
+Esta regla aplica a todos los prompts y código presentes y futuros del proyecto.
+
+### Problema raíz identificado
+Las simulaciones de voz no se guardaban correctamente porque:
+1. El transcript vive en transcriptRef.current del hook
+2. disconnect() potencialmente borraba el ref antes de que processing lo leyera
+3. saveToHistory tenía límite de 50 (aumentado a 100) y sin fallbacks de campos
+
+### Fixes aplicados
+- saveToHistory: safe merge, 100 entradas, Array.isArray check, fallbacks en todos los campos
+- onInterviewEnd: captura transcript ANTES de disconnect, actualiza React state
+- confirmEnd: captura transcript del hook ANTES de disconnect
+- disconnect() en hook: NO resetea transcriptRef (solo en connect())
+- "Limpiar entradas vacías" eliminado de la UI
+- "Borrar todo" protegido con confirmación inline (no window.confirm)
+- Contador de entradas en subtitle del historial
+
+### Safety audit: 5 referencias a recruitai_sim_history
+- InterviewSimulation.jsx:494 — READ (getItem) — SAFE
+- InterviewSimulation.jsx:513 — APPEND (setItem) — SAFE
+- InterviewHistory.jsx:9 — READ (getItem) — SAFE
+- InterviewHistory.jsx:49 — SINGLE DELETE (setItem filtered) — SAFE
+- InterviewHistory.jsx:56 — CLEAR ALL (removeItem, user-initiated only) — SAFE
