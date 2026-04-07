@@ -8,6 +8,26 @@ const PART_MARKERS = {
   ENTREVISTA_FINALIZADA: 3
 }
 
+function detectsEndMarker(text) {
+  if (!text) return false
+  const t = text.toLowerCase().replace(/[^a-z_]/g, '')
+  return t.includes('entrevista_finalizada') ||
+         t.includes('entrevistafinalizada') ||
+         text.includes('ENTREVISTA_FINALIZADA')
+}
+
+function detectsPart1(text) {
+  if (!text) return false
+  const t = text.toLowerCase().replace(/[^a-z_]/g, '')
+  return t.includes('parte_1_completa') || t.includes('parte1completa')
+}
+
+function detectsPart2(text) {
+  if (!text) return false
+  const t = text.toLowerCase().replace(/[^a-z_]/g, '')
+  return t.includes('parte_2_completa') || t.includes('parte2completa')
+}
+
 export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInterviewEnd }) {
   const [status, setStatus] = useState('idle')
   // status: 'idle' | 'connecting' | 'active' | 'ana_speaking' | 'user_speaking' | 'ended' | 'error'
@@ -115,6 +135,26 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
 
       case 'input_audio_buffer.speech_stopped':
         setStatus('active')
+        break
+
+      case 'response.output_item.done':
+        if (event.item?.content) {
+          const fullText = event.item.content
+            .map(c => c.text || c.transcript || '')
+            .join(' ')
+          if (detectsEndMarker(fullText) && currentPartRef.current < 3) {
+            currentPartRef.current = 3
+            setTimeout(() => {
+              onInterviewEnd?.([...transcriptRef.current])
+            }, 3000)
+          } else if (detectsPart2(fullText) && currentPartRef.current < 2) {
+            currentPartRef.current = 2
+            onPartComplete?.(2, [...transcriptRef.current])
+          } else if (detectsPart1(fullText) && currentPartRef.current < 1) {
+            currentPartRef.current = 1
+            onPartComplete?.(1, [...transcriptRef.current])
+          }
+        }
         break
 
       case 'error':
