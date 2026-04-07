@@ -67,8 +67,8 @@ function AnaAvatar({ size = 40, pulse = false }) {
 
 function verdictStyle(verdict) {
   if (verdict === 'Aprobado') return { bg: 'var(--green-bg)', color: 'var(--green)', border: 'var(--green)' };
-  if (verdict === 'Revisar') return { bg: '#FFF8E1', color: '#B45309', border: '#D97706' };
-  return { bg: '#FEF2F2', color: 'var(--red)', border: 'var(--red)' };
+  if (verdict === 'Revisar') return { bg: 'var(--yellow-bg)', color: 'var(--yellow)', border: 'var(--yellow)' };
+  return { bg: 'var(--red-bg)', color: 'var(--red)', border: 'var(--red)' };
 }
 
 function barColor(score) {
@@ -1085,7 +1085,7 @@ export default function InterviewSimulation() {
             <div className="isim-list-block">
               {result.concerns.map((c, i) => (
                 <div key={i} className="isim-list-item">
-                  <AlertTriangle size={14} style={{ color: '#D97706', flexShrink: 0 }} />
+                  <AlertTriangle size={14} style={{ color: 'var(--yellow)', flexShrink: 0 }} />
                   <span>{c}</span>
                 </div>
               ))}
@@ -1678,7 +1678,7 @@ export default function InterviewSimulation() {
           align-items: center;
           gap: 6px;
         }
-        .isim-end-btn:hover { background: #FEF2F2; }
+        .isim-end-btn:hover { background: var(--red-bg); }
 
         /* ── Incomplete ── */
         .isim-incomplete { display:flex; flex-direction:column; align-items:center; text-align:center; gap:16px; padding:48px 24px; width:100%; max-width:520px; }

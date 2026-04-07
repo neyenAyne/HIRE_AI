@@ -35,7 +35,7 @@ function verdictColor(verdict) {
 function verdictBg(verdict) {
   if (verdict === 'Aprobado') return 'var(--green-bg)';
   if (verdict === 'Revisar') return 'var(--yellow-bg)';
-  return '#FEF2F2';
+  return 'var(--red-bg)';
 }
 
 export default function InterviewHistory() {
