@@ -28,6 +28,17 @@ function detectsPart2(text) {
   return t.includes('parte_2_completa') || t.includes('parte2completa')
 }
 
+function isFillerResponse(text) {
+  if (!text) return true
+  const trimmed = text.trim()
+  if (trimmed.length < 10) return true
+  const fillerPatterns = [
+    /^(thank you|thanks|okay|ok|sure|yeah|yes|got it|i see|understood|right|great|alright|of course|absolutely|certainly|i understand|gracias|vale|sí|claro|entendido|de acuerdo|perfecto|muy bien)[.!,]?$/i,
+    /^[\W\s]*$/,
+  ]
+  return fillerPatterns.some(function(p) { return p.test(trimmed) })
+}
+
 export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInterviewEnd }) {
   const [status, setStatus] = useState('idle')
   // status: 'idle' | 'connecting' | 'active' | 'ana_speaking' | 'user_speaking' | 'ended' | 'error'
@@ -63,7 +74,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     Object.keys(PART_MARKERS).forEach(marker => {
       cleanText = cleanText.replace(marker, '').trim()
     })
-    if (!cleanText) return null
+    if (!cleanText || isFillerResponse(cleanText)) return null
 
     // Prevent duplicate entries (same role + similar text)
     const last = transcriptRef.current[transcriptRef.current.length - 1]
@@ -98,7 +109,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         break
 
       case 'response.audio_transcript.done':
-        if (event.transcript && event.transcript.trim()) {
+        if (event.transcript && event.transcript.trim() && !isFillerResponse(event.transcript)) {
           addToTranscript('ana', event.transcript.trim())
         }
         if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)

@@ -244,6 +244,7 @@ export default function InterviewSimulation() {
         try {
           const transcriptText = currentTranscript
             .filter(t => t.role !== 'system')
+            .filter(t => t.text && t.text.trim().length >= 10)
             .map(t => `${t.role === 'ana' ? 'Ana' : 'Candidato'}: ${t.text}`)
             .join('\n');
 
