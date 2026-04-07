@@ -39,6 +39,15 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
   const transcriptRef = useRef([])  // full transcript array
   const currentPartRef = useRef(0)  // 0=not started, 1=part1, 2=part2, 3=ended
   const speakingWatchdogRef = useRef(null)
+  const endFiredRef = useRef(false)
+
+  function fireInterviewEnd() {
+    if (endFiredRef.current) return
+    endFiredRef.current = true
+    setTimeout(() => {
+      onInterviewEnd?.([...transcriptRef.current])
+    }, 3000)
+  }
 
   function keepAnaSpeaking() {
     if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
@@ -73,7 +82,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
       if ((text.includes(marker) || textNorm.includes(markerNorm)) && currentPartRef.current < partNum) {
         currentPartRef.current = partNum
         if (marker === 'ENTREVISTA_FINALIZADA') {
-          onInterviewEnd?.([...transcriptRef.current])
+          fireInterviewEnd()
         } else {
           onPartComplete?.(partNum, [...transcriptRef.current])
         }
@@ -144,9 +153,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
             .join(' ')
           if (detectsEndMarker(fullText) && currentPartRef.current < 3) {
             currentPartRef.current = 3
-            setTimeout(() => {
-              onInterviewEnd?.([...transcriptRef.current])
-            }, 3000)
+            fireInterviewEnd()
           } else if (detectsPart2(fullText) && currentPartRef.current < 2) {
             currentPartRef.current = 2
             onPartComplete?.(2, [...transcriptRef.current])
@@ -188,6 +195,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
       setStatus('connecting')
       transcriptRef.current = []
       currentPartRef.current = 0
+      endFiredRef.current = false
 
       // 1. Get ephemeral token from our backend
       const sessionRes = await fetch(`${BACKEND_URL}/api/session`, {
@@ -300,5 +308,5 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
 
   const getTranscript = useCallback(() => transcriptRef.current, [])
 
-  return { status, connect, disconnect, getTranscript }
+  return { status, connect, disconnect, getTranscript, transcript: transcriptRef.current }
 }
