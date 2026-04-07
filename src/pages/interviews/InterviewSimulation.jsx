@@ -941,9 +941,13 @@ export default function InterviewSimulation() {
           {/* ── COMPLETION SUMMARY ── */}
           {(() => {
             const pc = result.partsCompleted ?? currentPart;
+            const totalBaseQ = questions.length || 5;
             const totalSkillsCount = skillDimensions.filter(s => s.enabled !== false).length;
             const totalIndicatorsCount = reliabilityDimensions.filter(r => r.enabled !== false).length;
-            const p1 = pc >= 1 ? 100 : 0;
+            const p1UserAnswers = transcript.filter(t => t.role === 'user' && (!t.part || t.part === 1)).length;
+            const p1 = pc >= 1 ? 100 : Math.min(99, Math.round((p1UserAnswers / Math.max(1, totalBaseQ)) * 100));
+            const part2Label = totalSkillsCount === 0 ? 'No configurada' : pc >= 2 ? '100%' : 'No completada';
+            const part3Label = totalIndicatorsCount === 0 ? 'No configurada' : pc >= 3 ? '100%' : 'No completada';
             const p2 = pc >= 2 ? 100 : 0;
             const p3 = pc >= 3 ? 100 : 0;
             return (
@@ -953,23 +957,23 @@ export default function InterviewSimulation() {
                   <div className="isim-completion-part">
                     <span className="isim-completion-part-label">Parte 1 · Preguntas base</span>
                     <div className="isim-completion-bar-bg">
-                      <div className="isim-completion-bar-fill" style={{ width: p1 + '%', background: p1 === 100 ? 'var(--green)' : 'var(--yellow)' }} />
+                      <div className="isim-completion-bar-fill" style={{ width: p1 + '%', background: p1 === 100 ? 'var(--green)' : p1 > 0 ? 'var(--yellow)' : 'var(--border)' }} />
                     </div>
                     <span className="isim-completion-pct">{p1}%</span>
                   </div>
                   <div className="isim-completion-part">
-                    <span className="isim-completion-part-label">Parte 2 · Competencias ({totalSkillsCount} dimensiones)</span>
+                    <span className="isim-completion-part-label">Parte 2 · Competencias ({totalSkillsCount})</span>
                     <div className="isim-completion-bar-bg">
                       <div className="isim-completion-bar-fill" style={{ width: p2 + '%', background: p2 === 100 ? 'var(--green)' : 'var(--border)' }} />
                     </div>
-                    <span className="isim-completion-pct" style={{ color: p2 === 0 ? 'var(--text-3)' : 'var(--text-1)' }}>{p2 === 0 ? 'No completada' : p2 + '%'}</span>
+                    <span className="isim-completion-pct" style={{ color: p2 === 0 ? 'var(--text-3)' : 'var(--navy)' }}>{part2Label}</span>
                   </div>
                   <div className="isim-completion-part">
-                    <span className="isim-completion-part-label">Parte 3 · Indicadores ({totalIndicatorsCount} dimensiones)</span>
+                    <span className="isim-completion-part-label">Parte 3 · Indicadores ({totalIndicatorsCount})</span>
                     <div className="isim-completion-bar-bg">
                       <div className="isim-completion-bar-fill" style={{ width: p3 + '%', background: p3 === 100 ? 'var(--green)' : 'var(--border)' }} />
                     </div>
-                    <span className="isim-completion-pct" style={{ color: p3 === 0 ? 'var(--text-3)' : 'var(--text-1)' }}>{p3 === 0 ? 'No completada' : p3 + '%'}</span>
+                    <span className="isim-completion-pct" style={{ color: p3 === 0 ? 'var(--text-3)' : 'var(--navy)' }}>{part3Label}</span>
                   </div>
                 </div>
               </div>
