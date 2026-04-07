@@ -117,7 +117,8 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         break
 
       case 'conversation.item.input_audio_transcription.completed':
-        if (event.transcript && event.transcript.trim()) {
+        console.log('USER SAID:', event.transcript)
+        if (event.transcript && event.transcript.trim() && !isFillerResponse(event.transcript)) {
           addToTranscript('user', event.transcript.trim())
         }
         break
