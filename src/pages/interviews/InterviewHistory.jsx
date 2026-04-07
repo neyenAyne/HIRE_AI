@@ -116,13 +116,24 @@ export default function InterviewHistory() {
           <h1 className="ih-title">Historial de simulaciones</h1>
           <p className="ih-sub">Todas las entrevistas de simulación realizadas en este dispositivo</p>
         </div>
-        {history.length > 0 && (
-          <button className="ih-clear-btn" onClick={() => {
-            if (window.confirm('¿Borrar todo el historial? Esta acción no se puede deshacer.')) clearAll();
-          }}>
-            Borrar todo
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: 8 }}>
+          {history.some(e => !e.transcript || e.transcript.length === 0) && (
+            <button className="ih-clear-btn" onClick={() => {
+              const cleaned = history.filter(e => e.transcript && e.transcript.length > 0);
+              localStorage.setItem('recruitai_sim_history', JSON.stringify(cleaned));
+              setHistory(cleaned);
+            }}>
+              Limpiar entradas vacías
+            </button>
+          )}
+          {history.length > 0 && (
+            <button className="ih-clear-btn" onClick={() => {
+              if (window.confirm('¿Borrar todo el historial? Esta acción no se puede deshacer.')) clearAll();
+            }}>
+              Borrar todo
+            </button>
+          )}
+        </div>
       </div>
 
       {history.length === 0 ? (
@@ -168,8 +179,6 @@ export default function InterviewHistory() {
 
                 {isOpen && (
                   <div className="ih-body">
-                    {entry.summary && <p className="ih-summary">{entry.summary}</p>}
-
                     {/* Part completion badges */}
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                       {[1, 2, 3].map(p => (
@@ -185,6 +194,8 @@ export default function InterviewHistory() {
                         </span>
                       ))}
                     </div>
+
+                    {entry.summary && <p className="ih-summary">{entry.summary}</p>}
 
                     {skills.length > 0 && (
                       <div>
@@ -239,7 +250,7 @@ export default function InterviewHistory() {
                     )}
 
                     <div>
-                      <div className="ih-section-title">Transcript</div>
+                      <div className="ih-section-title">Transcript de la entrevista</div>
                       {entryTranscript.length > 0 ? (
                         <div className="ih-transcript">
                           {entryTranscript.map((turn, i) => (
