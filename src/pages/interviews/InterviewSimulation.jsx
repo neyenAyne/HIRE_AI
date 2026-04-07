@@ -1147,8 +1147,6 @@ export default function InterviewSimulation() {
 
       {/* ═══════════ STYLES ═══════════ */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap');
-
         .isim-page {
           display: flex;
           flex-direction: column;

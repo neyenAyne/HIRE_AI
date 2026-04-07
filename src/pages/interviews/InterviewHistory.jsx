@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Clock, CheckCircle, AlertTriangle, XCircle,
-  ChevronDown, ChevronUp, Trash2, MessageSquare, Mic
+  ChevronDown, ChevronUp, Trash2, MessageSquare, Mic, ClipboardList
 } from 'lucide-react';
 
 function getHistory() {
@@ -138,7 +138,7 @@ export default function InterviewHistory() {
 
       {history.length === 0 ? (
         <div className="ih-empty">
-          <div className="ih-empty-icon">---</div>
+          <div className="ih-empty-icon"><ClipboardList size={40} color="var(--text-3)" /></div>
           <p style={{ fontWeight: 600, color: 'var(--navy)', marginBottom: 4 }}>Sin simulaciones todavía</p>
           <p style={{ fontSize: 13 }}>Las entrevistas de simulación aparecerán aquí al terminar.</p>
         </div>
