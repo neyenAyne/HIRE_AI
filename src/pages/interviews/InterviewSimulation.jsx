@@ -94,11 +94,13 @@ export default function InterviewSimulation() {
       setCurrentPart(partNum);
       setPartBanners(prev => [...prev, partNum]);
     }, []),
-    onInterviewEnd: useCallback(() => {
+    onInterviewEnd: useCallback((finalTranscript) => {
       setTimeout(() => {
+        const captured = finalTranscript || [];
         realtime.disconnect();
+        if (captured.length > 0) setTranscript(captured);
         setPhase('processing');
-      }, 2000);
+      }, 3000);
     }, []),
   });
 
