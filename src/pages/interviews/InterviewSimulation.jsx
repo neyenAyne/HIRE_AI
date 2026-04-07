@@ -1250,12 +1250,6 @@ export default function InterviewSimulation() {
           line-height: 1.5;
           margin: 0;
         }
-        .isim-mode-card-note {
-          font-size: 11px;
-          color: var(--text-3);
-          margin: 0;
-        }
-
         /* ── BACK / NAV ── */
         .isim-back-btn {
           background: none;
@@ -1367,23 +1361,6 @@ export default function InterviewSimulation() {
         }
 
         /* ── Status indicator ── */
-        .isim-status-indicator {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 12px;
-          color: var(--text-2);
-        }
-        .isim-status-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          flex-shrink: 0;
-        }
-        .isim-status-dot--active { background: var(--green); animation: pulse 1.5s infinite; }
-        .isim-status-dot--speaking { background: var(--navy); animation: pulse 1.5s infinite; }
-        .isim-status-dot--idle { background: var(--border); }
-
         /* ── Part banners ── */
         .isim-part-banner {
           width: 100%;
@@ -1532,12 +1509,6 @@ export default function InterviewSimulation() {
           font-weight: 600;
           width: 100%;
           justify-content: center;
-        }
-        .isim-score-block {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4px;
         }
         .isim-score-number {
           font-family: 'IBM Plex Mono', monospace;
