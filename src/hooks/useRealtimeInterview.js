@@ -76,9 +76,12 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     })
     if (!cleanText || isFillerResponse(cleanText)) return null
 
-    // Prevent duplicate entries (same role + similar text)
+    // Prevent duplicate entries (same role + similar text, tolerant of Whisper variance)
     const last = transcriptRef.current[transcriptRef.current.length - 1]
-    if (last && last.role === role && last.text.substring(0, 30) === cleanText.substring(0, 30)) {
+    if (last && last.role === role && (
+      last.text.substring(0, 40) === cleanText.substring(0, 40) ||
+      (cleanText.length > 20 && last.text.includes(cleanText.substring(0, 20)))
+    )) {
       return null
     }
 

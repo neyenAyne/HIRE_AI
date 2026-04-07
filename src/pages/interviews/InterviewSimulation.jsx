@@ -222,16 +222,18 @@ export default function InterviewSimulation() {
     return () => clearInterval(interval);
   }, [phase, result]);
 
-  /* ── thinking dots animation (Feature #3) ── */
+  /* ── thinking dots animation (Feature #3) — only after user speaks ── */
   useEffect(() => {
-    if (realtime.status !== 'active') { setThinkingDots(''); return; }
+    const shouldThink = realtime.status === 'active' &&
+      transcript.some(t => t.role === 'user');
+    if (!shouldThink) { setThinkingDots(''); return; }
     let count = 0;
     const interval = setInterval(() => {
       count = (count + 1) % 4;
       setThinkingDots('.'.repeat(count));
     }, 400);
     return () => clearInterval(interval);
-  }, [realtime.status]);
+  }, [realtime.status, transcript]);
 
   /* ── cleanup pending timeouts on unmount ── */
   useEffect(() => {
@@ -909,7 +911,9 @@ export default function InterviewSimulation() {
                 }}>
                   {isAnaSpeaking ? 'Ana está hablando...' :
                    isUserSpeaking ? 'Escuchando...' :
-                   `Ana está pensando${thinkingDots}`}
+                   (transcript.some(t => t.role === 'user')
+                     ? `Ana está pensando${thinkingDots}`
+                     : 'En llamada')}
                 </p>
               </div>
             );
