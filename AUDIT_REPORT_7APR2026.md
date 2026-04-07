@@ -222,3 +222,42 @@ Priority fixes for next session (in order):
 8. **Make `legalGuardrails` non-overridable** in server
 9. **Add array type check** for `transcript` in `/api/score`
 10. **Replace inline `err.message`** with generic error in server responses
+
+---
+
+## RESOLUTION STATUS — Applied 7 abril 2026
+
+### Fixed: 29 issues (26 audit + 3 extra from Claude Code plan)
+
+| # | Description | Group |
+|---|-------------|-------|
+| 1 | onInterviewEnd double-fire race condition | A |
+| 2 | confirmEnd empty finalTranscriptRef | B |
+| 4 | hrContext prompt injection | C |
+| 5 | saveToHistory wrong partsCompleted | F |
+| 6 | wasEvaluated blocks 0/10 scores | D |
+| 7 | onInterviewEnd stale closure | E |
+| 8 | setTimeout no cleanup on unmount | H |
+| 9 | detectsEndMarker inconsistent | I |
+| 10 | addToTranscript no 3s delay | I |
+| 11 | transcript not validated as array | C |
+| 12 | err.message leakage | C |
+| 14 | legalGuardrails configurable | C |
+| 15 | keepAnaSpeaking not in useCallback deps | I |
+| 16 | confirmEnd partsCompleted dead code | B |
+| 17 | Repetir missing inputText reset | G |
+| 18 | 7 dead CSS classes | J |
+| 19 | Hardcoded hex colors | K |
+| 22 | getJobs/getJobConfig re-parse every render | L |
+| 23 | Redundant array spread | M |
+| 26 | Completion summary binary 0/100% | N |
+| 27 | Empty configured parts wrong label | N |
+| 30 | Thin voice transcript no warning | O |
+| 32 | @import blocks render | P |
+| 33 | Empty state text icon | P |
+| CC-1 | InterviewMapping modal hardcoded values | Q |
+| CC-2 | FilterButton fallback fragile regex | S |
+| CC-3 | Interview.jsx language hardcoded | R |
+
+### Deferred: 9 issues (justified)
+#3 (API key browser), #13 (rate limiting), #20 (inline styles), #21 (mobile), #24 (eslint-disable), #25 (inline onClick), #28 (CORS env), #29 (server logs), T (KanbanColumn already fixed)

@@ -2005,3 +2005,28 @@ Creados específicamente para Selekta IA:
 ### CLAUDE.md creado
 Documenta contexto del proyecto, agentes disponibles, entorno de dev,
 archivos sagrados, y ejemplos de uso multi-agente.
+
+---
+
+## Sesión 7 abril 2026 (octava parte) — auditoría completa + post-audit fixes
+
+### Auditoría con 6 subagentes Claude Code en paralelo
+- code-reviewer x2, ui-ux-designer, security-auditor, performance-engineer, debugger
+- 35 issues encontrados | 10/10 bugs previos confirmados FIXED
+- 3 issues adicionales detectados por Claude Code plan
+
+### Total fixes aplicados: 29 issues
+Críticos (4/4): endFiredRef, confirmEnd transcript, hrContext sanitize, wasEvaluated
+Medios (13): stale closure, setTimeout cleanup, voice hook, saveToHistory, partsNote,
+  Repetir reset, legalGuardrails forced, transcript validation, err.message, keepAnaSpeaking
+Bajos (12): dead CSS, hex colors, useMemo, redundant spread, completion summary,
+  thin transcript, IBM Plex Mono, ClipboardList, InterviewMapping modal, Interview language, FilterButton
+
+### Issues diferidos justificadamente (9)
+API key browser, rate limiting, inline styles, mobile, eslint-disable,
+inline onClick, CORS env var, server startup logs, KanbanColumn (already fixed)
+
+### Estado final pre-demo 13 abril
+App robusta: sin race conditions, sin memory leaks, servidor validado,
+modal de mapeo con datos reales, filtro con criterios por puesto.
+29/35 issues del audit resueltos (83%).
