@@ -76,6 +76,25 @@ function barColor(score) {
   return 'red';
 }
 
+function normalizeScores(apiScores, dimensions) {
+  if (!apiScores || !dimensions || dimensions.length === 0) return apiScores || {};
+  const normalized = {};
+  dimensions.forEach(dim => {
+    if (apiScores[dim.key] !== undefined) {
+      normalized[dim.key] = apiScores[dim.key];
+      return;
+    }
+    const lower = dim.key.toLowerCase();
+    const found = Object.keys(apiScores).find(k =>
+      k.toLowerCase() === lower ||
+      k.toLowerCase().replace(/_/g, '') === lower.replace(/_/g, '') ||
+      k.toLowerCase().startsWith(lower.substring(0, 4))
+    );
+    if (found) normalized[dim.key] = apiScores[found];
+  });
+  return normalized;
+}
+
 export default function InterviewSimulation() {
   const { addToast } = useApp();
 
@@ -179,8 +198,13 @@ export default function InterviewSimulation() {
         return r.json();
       })
       .then(data => {
-        saveToHistory(data, currentTranscript, currentJobId, mode);
-        setResult(data);
+        const normalizedResult = {
+          ...data,
+          skillScores: normalizeScores(data.skillScores, currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false)),
+          reliabilityScores: normalizeScores(data.reliabilityScores, currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false)),
+        };
+        saveToHistory(normalizedResult, currentTranscript, currentJobId, mode);
+        setResult(normalizedResult);
         setPhase('result');
       })
       .catch(async () => {
@@ -216,7 +240,11 @@ export default function InterviewSimulation() {
               system: 'You are an HR evaluation assistant. Analyze interview transcripts and return structured JSON evaluations. Respond only with valid JSON, no markdown fences.',
               messages: [{
                 role: 'user',
-                content: `Evaluate this job interview transcript.\n\nTranscript:\n${transcriptText}\n\nJob requirements to score (0-10 each):\n${skillsBlock || '- comunicacion: "Comunicación" (peso 25%) — Claridad y profesionalismo\n- disponibilidad: "Disponibilidad" (peso 25%) — Disponibilidad horaria\n- experiencia: "Experiencia" (peso 25%) — Experiencia relevante\n- actitud: "Actitud" (peso 25%) — Actitud y motivación'}\n\nReliability indicators to score (0-10 each):\n${indicatorsBlock || '- fiabilidad: "Fiabilidad" (peso 25%) — Estabilidad y compromiso\n- integridad: "Integridad" (peso 25%) — Honestidad\n- disciplina: "Disciplina" (peso 25%) — Seguimiento de normas\n- motivacion: "Motivación" (peso 25%) — Motivación real'}\n\nReturn this exact JSON:\n{\n  "scoreGlobal": <0-100>,\n  "verdict": <"Aprobado" if >=70, "Revisar" if >=50, "No continúa" if <50>,\n  "summary": <3-4 sentences in Spanish>,\n  "skillScores": { <key>: { "score": <0-10>, "justification": <one sentence in Spanish> } },\n  "reliabilityScores": { <key>: { "score": <0-10>, "justification": <one sentence in Spanish> } },\n  "recommendation": <one sentence in Spanish for HR team>\n}`,
+                content: `Evaluate this job interview transcript.\n\nTranscript:\n${transcriptText}\n\nJob requirements to score (0-10 each):\n${skillsBlock || '- comunicacion: "Comunicación" (peso 25%) — Claridad y profesionalismo\n- disponibilidad: "Disponibilidad" (peso 25%) — Disponibilidad horaria\n- experiencia: "Experiencia" (peso 25%) — Experiencia relevante\n- actitud: "Actitud" (peso 25%) — Actitud y motivación'}\n\nReliability indicators to score (0-10 each):\n${indicatorsBlock || '- fiabilidad: "Fiabilidad" (peso 25%) — Estabilidad y compromiso\n- integridad: "Integridad" (peso 25%) — Honestidad\n- disciplina: "Disciplina" (peso 25%) — Seguimiento de normas\n- motivacion: "Motivación" (peso 25%) — Motivación real'}\n\nReturn this exact JSON:\n{\n  "scoreGlobal": <0-100>,\n  "verdict": <"Aprobado" if >=70, "Revisar" if >=50, "No continúa" if <50>,\n  "summary": <3-4 sentences in Spanish>,\n  "skillScores": { <key>: { "score": <0-10>, "justification": <one sentence in Spanish> } },\n  "reliabilityScores": { <key>: { "score": <0-10>, "justification": <one sentence in Spanish> } },\n  "recommendation": <one sentence in Spanish for HR team>\n}\n\nCRITICAL: In skillScores, use EXACTLY these keys (case-sensitive, no changes): ${
+                  (currentJobConfig?.skillDimensions || []).filter(s => s.enabled !== false).map(s => s.key).join(', ') || 'comunicacion, disponibilidad, experiencia, actitud'
+                }. In reliabilityScores, use EXACTLY these keys: ${
+                  (currentJobConfig?.reliabilityDimensions || []).filter(r => r.enabled !== false).map(r => r.key).join(', ') || 'fiabilidad, integridad, disciplina, motivacion'
+                }. Do not rename, translate or modify key names.`,
               }],
             }),
           });
@@ -226,8 +254,13 @@ export default function InterviewSimulation() {
             const rawText = data.content[0].text;
             const cleanText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
             const parsed = JSON.parse(cleanText);
-            saveToHistory(parsed, currentTranscript, currentJobId, mode);
-            setResult(parsed);
+            const normalizedParsed = {
+              ...parsed,
+              skillScores: normalizeScores(parsed.skillScores, currentJobConfig?.skillDimensions?.filter(s => s.enabled !== false)),
+              reliabilityScores: normalizeScores(parsed.reliabilityScores, currentJobConfig?.reliabilityDimensions?.filter(r => r.enabled !== false)),
+            };
+            saveToHistory(normalizedParsed, currentTranscript, currentJobId, mode);
+            setResult(normalizedParsed);
             setPhase('result');
           } else {
             throw new Error('Anthropic API failed');
