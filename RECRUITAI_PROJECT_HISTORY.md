@@ -2162,3 +2162,23 @@ Se verificó el estado real del código tras todos los prompts del 7 de abril.
 - All audit fixes from previous sessions: confirmed in code
 
 No fixes needed — all changes were already applied.
+
+---
+
+## Sesión 8 abril 2026 (segunda parte) — estabilización completa del repo
+
+### Fixes aplicados
+1. setInputText en Repetir — ya estaba aplicado, confirmado
+2. Mapeo activación: estado loading 1.2s "Activando..." para demo
+3. Operations KPI: "pausadas" sin "por límite"
+4. FilterButton toast: "requieren revisión" sin "manual"
+5. Agentes .claude/agents/ actualizados con estado real:
+   ui-expert: score semántico, banner dinámico, voice stage blanco
+   scoring-expert: saveToHistory, wasEvaluated, saveToCandidateProfile
+   voice-expert: VAD, endFiredRef, duplicate guard, connect/disconnect
+6. CLAUDE.md: VoltAgent → wshobson, reglas de prompts aprendidas
+
+### Reglas de prompts establecidas
+- NO Task tool para fixes JSX de lógica condicional
+- Verificar con grep después de cada cambio
+- SIEMPRE actualizar RECRUITAI_PROJECT_HISTORY.md
