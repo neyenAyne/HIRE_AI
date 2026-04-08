@@ -2194,3 +2194,14 @@ No fixes needed — all changes were already applied.
 
 ### Estado final
 Repo estable para demo del 13 de abril. Todos los fixes aplicados y verificados.
+
+---
+
+## Sesión 8 abril 2026 — verificación triple Claude+Codex+código
+
+### Verificación cruzada definitiva
+- FilterButton "manual": 0 ocurrencias — ya eliminado en commit 97bd703
+- es-latam/es-mx: todos los archivos usan es-latam consistentemente — ya unificado en commit 2da1d11
+- Ambos fixes confirmados aplicados. Nada pendiente.
+
+### Repo 100% listo para demo del 13 de abril
