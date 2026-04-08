@@ -2144,3 +2144,21 @@ iconos con gradientes coloreados, card warn con fondo amarillo entero.
   botón Finalizar pequeño alineado derecha
 - Result: score semántico (verde/amber/rojo), banner contextual por veredicto,
   barras skills 8px (eran 6px)
+
+---
+
+## Sesión 8 abril 2026 — verificación post-prompts
+
+### Verificación realizada
+Se verificó el estado real del código tras todos los prompts del 7 de abril.
+
+**Todo confirmado aplicado correctamente:**
+- Score color semántico: line 1055-1058 (green >= 70, yellow >= 50, red < 50)
+- Banner dinámico por veredicto: lines 1034-1050 (3 branches IIFE)
+- "Ana está pensando" condicionado: line 227 shouldThink + line 917 JSX
+- "Candidato · Hablando..." label: line 897
+- VAD threshold 0.85: server/index.js line 213
+- Dashboard restyled: flat icons, navy palette, no gradients
+- All audit fixes from previous sessions: confirmed in code
+
+No fixes needed — all changes were already applied.
