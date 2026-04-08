@@ -141,7 +141,7 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
       addToast('No se pudo evaluar. Revisa las candidaturas manualmente.', 'error');
     } else if (usedFallback) {
       addToast(
-        `${total} evaluadas con criterios locales · ${advanced} avanzan · ${discarded} requieren revisión manual`,
+        `${total} evaluadas con criterios locales · ${advanced} avanzan · ${discarded} requieren revisión`,
         'info'
       );
     } else {
