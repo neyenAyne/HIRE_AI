@@ -709,7 +709,7 @@ export default function InterviewMapping() {
                   setActivating(true);
                   setTimeout(() => { handleConfirmActivation(); setActivating(false); }, 1200);
                 }}>
-                  {activating ? <><Loader2 size={15} className="isim-spin" /> Activando...</> : <><Zap size={15} /> Activar y lanzar</>}
+                  {activating ? <><Loader2 size={15} className="isim-spin" /> Activando...</> : <><Zap size={15} /> Activar proceso con Ana →</>}
                 </button>
               </div>
             </div>
