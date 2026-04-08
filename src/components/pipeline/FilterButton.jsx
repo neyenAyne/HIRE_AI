@@ -138,7 +138,7 @@ export default function FilterButton({ job, newCandidates, onFilteringChange }) 
     // Summary toast
     const total = newCandidates.length;
     if (errors === total) {
-      addToast('No se pudo evaluar. Revisa las candidaturas manualmente.', 'error');
+      addToast('No se pudo evaluar. Revisa las candidaturas.', 'error');
     } else if (usedFallback) {
       addToast(
         `${total} evaluadas con criterios locales · ${advanced} avanzan · ${discarded} requieren revisión`,
