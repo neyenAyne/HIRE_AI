@@ -38,7 +38,7 @@ All kanban classes: .kpi-* prefix
 - Buttons: .btn (base), .btn-primary (filled navy/blue), .btn-ghost (transparent)
 - Cards: white background, 1.5px border --border, border-radius var(--radius-lg)
 - Hover states: border-color change + subtle box-shadow (rgba 0.08-0.10)
-- Score numbers: IBM Plex Mono, 72px, navy
+- Score numbers: IBM Plex Mono, 72px, color semantico: verde (>=70), amber (>=50), rojo (<50)
 - Verdict badges: border-radius 20px, 1.5px border, colored bg/text/border
 
 ## Screen Architecture (InterviewSimulation.jsx)
@@ -51,6 +51,13 @@ All kanban classes: .kpi-* prefix
 7. phase === 'processing' -> .isim-processing
 8. phase === 'result' && !result.incomplete -> .isim-result
 9. phase === 'result' && result.incomplete -> .isim-incomplete
+
+## Estado actual de pantallas (abril 2026)
+- Result banner: dinamico por veredicto (Aprobado=green, Revisar=amber, No continua=red)
+- Voice stage: fondo BLANCO en todos los estados
+- Skill bars: height 8px
+- thinkingDots: solo activo cuando transcript.some(t => t.role === 'user')
+- "Candidato Hablando..." cuando isUserSpeaking
 
 ## NEVER TOUCH
 AppContext.jsx, candidates.js, jobs.js, orchestrations.js, interviewQuestions.js, simulatedInterviews.js

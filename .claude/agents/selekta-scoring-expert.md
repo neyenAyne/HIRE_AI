@@ -43,3 +43,10 @@ You are the scoring expert for Selekta IA.
 - Score ONLY based on transcript text content
 - NEVER mention voice tone, confidence, or emotional signals in scoring prompts
 - All scoring is content-based analysis only
+
+## Estado actual scoring (abril 2026)
+- saveToHistory: retorna boolean, max 100 entries, merge siempre
+- saveToHistory se llama en 3 paths: backend, fallback Anthropic, FALLBACK_RESULT
+- saveToCandidateProfile: escribe en recruitai_candidates tras entrevista
+- normalizeScores: aplicado en los 3 setResult() calls
+- wasEvaluated: usa score !== undefined (NO score > 0)

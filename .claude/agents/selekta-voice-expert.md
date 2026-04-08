@@ -40,5 +40,14 @@ You are the voice interview expert for Selekta IA, an AI-powered recruitment pla
 - Interview won't end: Use detectsEndMarker() helper with toLowerCase().includes()
 - Score shows 0: normalizeScores() must be applied in all 3 setResult() calls
 
+## Estado actual voz (abril 2026)
+- VAD: threshold 0.85, silence_duration_ms 800, prefix_padding_ms 300
+- endFiredRef: guard atomico contra doble firing
+- isFillerResponse: filtra ES (gracias/vale/entendido/claro) + EN
+- duplicate guard: 40 chars tolerance para varianza Whisper
+- conversation.item.created: NO-OP, no llama addToTranscript
+- disconnect(): NO resetea transcriptRef.current
+- connect(): resetea transcriptRef.current = [] al inicio
+
 ## NEVER TOUCH
 AppContext.jsx, candidates.js, jobs.js, orchestrations.js, interviewQuestions.js, simulatedInterviews.js, App.jsx routes
