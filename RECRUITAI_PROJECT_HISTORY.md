@@ -2182,3 +2182,15 @@ No fixes needed — all changes were already applied.
 - NO Task tool para fixes JSX de lógica condicional
 - Verificar con grep después de cada cambio
 - SIEMPRE actualizar RECRUITAI_PROJECT_HISTORY.md
+
+---
+
+## Sesión 8 abril 2026 — completar 3 fixes pendientes
+
+### Fixes completados
+1. Mapeo modal: texto botón → "Activar proceso con Ana →"
+2. es-latam/es-mx: Interview.jsx es-mx → es-latam (match InterviewTemplates/prompts.js/JobSettingsDrawer)
+3. FilterButton: "manualmente" eliminado de toast de error
+
+### Estado final
+Repo estable para demo del 13 de abril. Todos los fixes aplicados y verificados.
