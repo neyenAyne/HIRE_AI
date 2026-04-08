@@ -166,7 +166,7 @@ export default function InterviewOperations() {
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-          <KpiCard label="Activas" value={rows.length - pausedCount} tone="green" meta={`${pausedCount} pausadas por límite`} />
+          <KpiCard label="Activas" value={rows.length - pausedCount} tone="green" meta={`${pausedCount} pausadas`} />
           <KpiCard label="Invitaciones enviadas" value={sentCount} tone="blue" meta="Total acumulado en procesos activos" />
           <KpiCard label="Completadas" value={completedCount} tone="neutral" meta="Entrevistas ya resueltas" />
           <KpiCard label="Pendientes de respuesta" value={pendingCount} tone="amber" meta="Candidaturas esperando contestación" />
