@@ -1326,7 +1326,7 @@ export default function Interview() {
                     {(() => {
                       const lang = jobConfig?.templateSettings?.language || 'es-es';
                       const code = lang === 'es-es' ? 'ES' : lang === 'en' ? 'EN' : lang.toUpperCase().substring(0, 2);
-                      const label = lang === 'es-es' ? 'Español (España)' : lang === 'es-mx' ? 'Español (México)' : lang === 'en' ? 'English' : lang;
+                      const label = lang === 'es-es' ? 'Español (España)' : lang === 'es-latam' ? 'Español (LatAm)' : lang === 'en' ? 'English' : lang;
                       return (
                         <div className="interview-pre-item">
                           <span className="interview-pre-num">{code}</span>
