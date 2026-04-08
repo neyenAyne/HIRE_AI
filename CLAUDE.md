@@ -11,11 +11,11 @@ Use these specialized agents automatically or invoke explicitly:
 - **selekta-voice-expert**: All voice interview work (useRealtimeInterview.js, server/index.js, WebRTC, Ana's behavior)
 - **selekta-ui-expert**: All UI/UX work (InterviewSimulation.jsx, InterviewHistory.jsx, CSS, visual design)
 - **selekta-scoring-expert**: All scoring logic (Claude API calls, normalizeScores, job configs, result structure)
-- **frontend-developer** (VoltAgent): React components, responsive layouts, state management
-- **ui-designer** (VoltAgent): Interface design, design systems
-- **code-reviewer** (VoltAgent): Code quality, best practices, PR review
-- **debugger** (VoltAgent): Root cause analysis for complex bugs
-- **performance-engineer** (VoltAgent): Bottlenecks, optimization
+- **frontend-developer** (wshobson): React components, responsive layouts, state management
+- **ui-designer** (wshobson): Interface design, design systems
+- **code-reviewer** (wshobson): Code quality, best practices, PR review
+- **debugger** (wshobson): Root cause analysis for complex bugs
+- **performance-engineer** (wshobson): Bottlenecks, optimization
 
 ## Dev Environment
 - Terminal 1: `cd /Users/neyenbonansea/Documents/Playground/HIRE_AI && npm run dev` -> http://localhost:5173
@@ -45,3 +45,10 @@ interviewQuestions.js, simulatedInterviews.js, App.jsx routes
 "The scoring is returning 0/10 on all dimensions" -> selekta-scoring-expert
 "Review all code changes for quality" -> code-reviewer
 "Check for security vulnerabilities in the API" -> security-auditor
+
+## Reglas de prompts (aprendidas en practica)
+- NO usar Task tool para cambios JSX de logica condicional
+- Task tool solo para: auditorias, cambios CSS independientes, reads en paralelo
+- Cada prompt debe verificar cambios con grep despues de aplicarlos
+- Un agente, un archivo, un cambio concreto para fixes JSX
+- SIEMPRE actualizar RECRUITAI_PROJECT_HISTORY.md al final de cada sesion
