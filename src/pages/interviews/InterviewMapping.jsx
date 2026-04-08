@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Download, Globe, Grip, MapPin, Search, Target, X, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Download, Globe, Grip, Loader2, MapPin, Search, Target, X, Zap } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -295,6 +295,7 @@ export default function InterviewMapping() {
   const [mismatchState, setMismatchState] = useState(null);
   const [pendingOffer, setPendingOffer] = useState(null);
   const [pendingTemplate, setPendingTemplate] = useState(null);
+  const [activating, setActivating] = useState(false);
 
   useEffect(() => {
     if (!importedOffers.find(offer => offer.id === selectedId)) {
@@ -704,9 +705,11 @@ export default function InterviewMapping() {
                 <button className="btn btn-ghost" onClick={closeActivation}>
                   Cancelar
                 </button>
-                <button className="btn btn-primary" onClick={handleConfirmActivation}>
-                  <Zap size={15} />
-                  Activar y lanzar
+                <button className="btn btn-primary" disabled={activating} onClick={() => {
+                  setActivating(true);
+                  setTimeout(() => { handleConfirmActivation(); setActivating(false); }, 1200);
+                }}>
+                  {activating ? <><Loader2 size={15} className="isim-spin" /> Activando...</> : <><Zap size={15} /> Activar y lanzar</>}
                 </button>
               </div>
             </div>
