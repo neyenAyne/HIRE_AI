@@ -2280,3 +2280,50 @@ revocar y emitir nuevas keys en Anthropic Console + OpenAI Platform.
 - Sin secretos en historia remota
 - Local funcional sin cambios de comportamiento
 - `.gitignore` actualizado con `.claude/worktrees/`
+
+---
+
+## Sesión 7 mayo 2026 (2) — migración a repo independiente
+
+### Motivación
+Tras el push inicial a neyenAyne/HIRE_AI, sincronizar cambios requería un flujo
+con doble commit: editar local en `Playground/master`, clonar el remoto a
+`/tmp`, copiar archivo, commit y push. Friccional para un proyecto activo.
+
+### Solución elegida
+Convertir `HIRE_AI/` en su propio repo git independiente, con `origin` apuntando
+a `neyenAyne/HIRE_AI`. Playground/ deja de trackear HIRE_AI/ y lo añade a su
+`.gitignore`.
+
+### Pasos ejecutados
+
+**Phase A — Untrack en Playground**:
+- `git -C Playground rm -r --cached HIRE_AI/` (no toca disco)
+- Crear `Playground/.gitignore` con `HIRE_AI/` y `.DS_Store`
+- Commit `077e12a` en Playground/master
+
+**Phase B — Init de HIRE_AI standalone**:
+- `git init` en `HIRE_AI/`
+- `git branch -M main`
+- `git remote add origin https://github.com/neyenAyne/HIRE_AI.git`
+- `git fetch origin` → 108 commits descargados
+- `git reset origin/main` (soft reset; working tree intacto, todo gitignored bien)
+- `git branch --set-upstream-to=origin/main main`
+
+**Phase C — Validación**:
+- `git status` → clean ✓
+- `git log --oneline | wc -l` → 108 ✓
+- HEAD: `7f09c97` "docs: documentar publicación..."
+- `npm run dev` → Vite ready, HTTP 200 en :5173 ✓
+- `node server/index.js` → server running, ambas keys loaded ✓
+- `.env` y `server/.env` intactos en disco ✓
+
+### Workflow desde ahora
+Simple:
+```bash
+cd HIRE_AI
+git add . && git commit -m "..." && git push
+```
+
+Playground/ sigue siendo monorepo para FMD_FRAMEWORK, OpenMetadata,
+Sand_Metadata, LaPRAIRIE — pero HIRE_AI ya no aparece allí.
