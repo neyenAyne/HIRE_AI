@@ -198,6 +198,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
     }
     if (audioRef.current) {
       audioRef.current.srcObject = null
+      audioRef.current.remove()
       audioRef.current = null
     }
     dcRef.current = null
@@ -236,10 +237,13 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
       // 4. Set up audio output for Ana
       const audioEl = document.createElement('audio')
       audioEl.autoplay = true
+      audioEl.playsInline = true
+      document.body.appendChild(audioEl)
       audioRef.current = audioEl
 
       pc.ontrack = (event) => {
         audioEl.srcObject = event.streams[0]
+        audioEl.play().catch(err => console.warn('Audio play failed:', err))
       }
 
       // 5. Add microphone track

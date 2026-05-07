@@ -13,6 +13,9 @@ dist-ssr
 *.local
 .env
 
+# Claude Code worktrees (temporary agent workspaces)
+.claude/worktrees/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
