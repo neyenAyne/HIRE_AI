@@ -2205,3 +2205,78 @@ Repo estable para demo del 13 de abril. Todos los fixes aplicados y verificados.
 - Ambos fixes confirmados aplicados. Nada pendiente.
 
 ### Repo 100% listo para demo del 13 de abril
+
+---
+
+## Sesión 7 mayo 2026 — publicación en GitHub (neyenAyne/HIRE_AI)
+
+### Objetivo
+Subir el contenido de `Playground/HIRE_AI/` a un repositorio nuevo en GitHub para
+respaldo, colaboración y trazabilidad. Cuenta destino: `neyenAyne` (separada de `neyensand`).
+
+### Contexto detectado
+- El repo git real estaba en `Playground/` (raíz superior), no en `HIRE_AI/`.
+  Contenía además `FMD_FRAMEWORK/`, `OpenMetadata/`, `Sand_Metadata_Framework_Front/`,
+  `LaPRAIRIE/` y varios HTML sueltos.
+- 118 commits totales en `master` mezclaban trabajo de HIRE_AI con otros proyectos.
+- Submódulos en `FMD_FRAMEWORK` y `Sand_Metadata_Framework_Front` con cambios pendientes.
+- `gh` solo tenía sesión activa con `neyensand`; se autenticó cuenta secundaria `neyenAyne`
+  vía `gh auth login` (device flow) y se cambió la activa con `gh auth switch -u neyenAyne`.
+
+### Decisión: opción C (subtree split con historia preservada)
+Tres opciones consideradas:
+- **A** repo nuevo sin historia (init + commit único)
+- **B** filter-repo con reescritura completa
+- **C** `git subtree split --prefix=HIRE_AI -b hire-ai-only` ← elegida
+
+### Pasos ejecutados
+
+1. **Snapshot pre-push** — commit `5b5f9e8`:
+   - Ignorar `.claude/worktrees/` (workspaces temporales de subagents) en `.gitignore`
+   - Sincronizar `package-lock.json` y `server/package-lock.json`
+   - Incluir cambios pendientes en `src/hooks/useRealtimeInterview.js`
+
+2. **Subtree split** desde raíz Playground:
+   - `git subtree split --prefix=HIRE_AI -b hire-ai-only`
+   - Resultado: branch `hire-ai-only` con 107 commits, archivos de HIRE_AI en root
+
+3. **⚠️ Hallazgo crítico**: `.env` (con claves reales Anthropic + OpenAI) estaba
+   commiteado en la historia del subtree. Aunque `.gitignore` lo excluía actualmente,
+   había sido trackeado en el pasado y persistía en blobs históricos.
+
+4. **Limpieza de historia** (`git filter-branch`):
+   - Worktree aislado en `/tmp/hire-ai-wt` para evitar conflictos con submódulos del repo principal
+   - `git filter-branch --force --index-filter 'git rm --cached --ignore-unmatch .env' --prune-empty HEAD`
+   - 107 commits reescritos, 4 commits afectados (los que tenían `.env`)
+   - `git update-ref -d refs/original/...`, `reflog expire --expire=now --all`, `gc --prune=now --aggressive`
+   - Verificación: `git ls-tree -r HEAD | grep \.env$` → vacío
+   - Verificación: `git log --all --full-history -- .env` → vacío
+   - `.env.example` preservado intacto
+
+5. **Push a remoto**:
+   - `git remote add origin https://github.com/neyenAyne/HIRE_AI.git`
+   - `git branch -M main`
+   - `git push -u origin main` → 107 commits, HEAD `0ed3ed9`
+
+6. **Cleanup**: worktree `/tmp/hire-ai-wt` eliminado, branch local `hire-ai-only` borrada.
+
+### Validación post-push
+- Remote `neyenAyne/HIRE_AI` (privado): 105 entradas, default branch `main`,
+  scan grep `\.env|secret|credential|password|\.pem|\.p12` → 0 matches
+- Local `HIRE_AI/.env` y `HIRE_AI/server/.env` intactos en disco
+- `npm run dev` → frontend HTTP 200 en :5173 ✓
+- `node server/index.js` → "Selekta IA server running, OpenAI key: loaded, Anthropic key: loaded" en :3001 ✓
+
+### Decisión sobre rotación de claves
+Las claves no fueron expuestas públicamente (filter-branch las quitó antes del push).
+Riesgo residual: el `.git` local vive en `OneDrive-ayne.eu/Documents/Playground/`,
+por lo que blobs históricos sincronizan a OneDrive. Usuario decide **no rotar por ahora**
+dado que la cuenta OneDrive es personal. Si se comparte el equipo o cuenta en el futuro,
+revocar y emitir nuevas keys en Anthropic Console + OpenAI Platform.
+
+### Estado final
+- Repo de respaldo: https://github.com/neyenAyne/HIRE_AI (privado, default `main`)
+- 107 commits con historia preservada de HIRE_AI únicamente
+- Sin secretos en historia remota
+- Local funcional sin cambios de comportamiento
+- `.gitignore` actualizado con `.claude/worktrees/`
