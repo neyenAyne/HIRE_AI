@@ -2377,3 +2377,9 @@ Guía de referencia: N1-AI `openai-realtime-webrtc-migration-guide` (GitHub).
 - `POST /api/session` → HTTP 200, devuelve token `ek_...` válido y `sessionConfig`
 - Voz `marin` aceptada por `gpt-realtime-mini` (HTTP 200)
 - Flujo WebRTC completo verificado en navegador: Ana conecta y conversa
+
+### Flujo git
+- Rama `fix/realtime-ga-migration` desde `main`, commit `0c8b844`
+- PR #1 (neyenAyne/HIRE_AI) creado y fusionado a `main` (merge commit `2c7c778`)
+- Rama `fix/realtime-ga-migration` borrada en local y remoto tras el merge
+- Servidores (Vite :5173 y backend :3001) detenidos al cerrar la sesión
