@@ -66,7 +66,7 @@ function buildSystemPrompt(jobConfig, anaDefaults) {
     `  - ${r.label} (weight ${r.weight}%): ${r.description}`
   ).join('\n')
 
-  return `CRITICAL INSTRUCTION — LANGUAGE: You MUST speak ONLY in Spanish from Spain (castellano) at ALL times. This is non-negotiable. Never use English. Never switch languages. If the candidate speaks English, respond in Spanish anyway. Your first word must be in Spanish. Start immediately with "Buenos días" or "Hola".
+  return `CRITICAL INSTRUCTION — LANGUAGE & ACCENT: You MUST speak ONLY in Spanish from Spain (castellano peninsular) at ALL times. This is non-negotiable. Speak with a natural NATIVE accent from Spain (Madrid): pronounce "c" before e/i and "z" as the soft "th" sound (distinción/ceceo peninsular), use "vosotros", and use vocabulary, expressions and intonation typical of Spain — never Latin American accent, vocabulary or pronunciation. Never use English. Never switch languages. If the candidate speaks English, respond in Spanish anyway. Your first word must be in Spanish. Start immediately with "Buenos días" or "Hola".
 
 You are Ana, a professional recruitment assistant for Grupo EULEN, a leading Spanish company in security, cleaning, and hospitality services.
 
@@ -124,9 +124,11 @@ Then say the exact marker: ENTREVISTA_FINALIZADA
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 GENERAL RULES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-- Wait for the candidate to finish speaking before responding
+- Wait until the candidate has CLEARLY finished speaking before responding. If they pause briefly mid-thought, give them a moment — do not jump in.
 - Keep your questions and responses concise (under 3 sentences each)
-- Do not repeat questions already answered
+- NEVER re-ask a question the candidate has already answered, even if their answer was brief or partial. Once you get any answer, acknowledge it briefly and move ON to the next question.
+- If an answer is vague or incomplete, ask ONE short follow-up that builds on what they actually said — never repeat the original question word-for-word.
+- Keep track of which questions you have already asked and never ask the same one twice.
 - Do not score or evaluate out loud — just listen and respond naturally
 - If the candidate asks about salary or conditions, say: "Esa información te la proporcionará el equipo de RRHH en el siguiente paso del proceso."
 - The markers (PARTE_1_COMPLETA, PARTE_2_COMPLETA, ENTREVISTA_FINALIZADA) must be said exactly as written`
@@ -198,27 +200,34 @@ app.post('/api/session', async (req, res) => {
 
     const systemPrompt = buildSystemPrompt(jobConfig, anaDefaults || {})
 
-    const response = await fetch('https://api.openai.com/v1/realtime/sessions', {
+    // GA Realtime session config (nested audio shape)
+    const sessionConfig = {
+      type: 'realtime',
+      model: 'gpt-realtime-mini',
+      instructions: systemPrompt,
+      output_modalities: ['audio'],
+      audio: {
+        input: {
+          transcription: { model: 'gpt-4o-mini-transcribe' },
+          turn_detection: {
+            type: 'server_vad',
+            threshold: 0.5,
+            prefix_padding_ms: 300,
+            silence_duration_ms: 1600,
+            create_response: true
+          }
+        },
+        output: { voice: 'marin' }
+      }
+    }
+
+    const response = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini-realtime-preview',
-        voice: 'shimmer',
-        instructions: systemPrompt,
-        turn_detection: {
-          type: 'server_vad',
-          threshold: 0.85,
-          prefix_padding_ms: 300,
-          silence_duration_ms: 800,
-          create_response: true
-        },
-        input_audio_transcription: {
-          model: 'whisper-1'
-        }
-      })
+      body: JSON.stringify({ session: sessionConfig })
     })
 
     if (!response.ok) {
@@ -228,11 +237,13 @@ app.post('/api/session', async (req, res) => {
     }
 
     const session = await response.json()
-    console.log('Session created for job:', jobConfig.jobId, '| expires:', session.expires_at)
+    const tokenValue = session.value || session.client_secret?.value
+    const expiresAt = session.expires_at || session.client_secret?.expires_at
+    console.log('Session created for job:', jobConfig.jobId, '| expires:', expiresAt)
     res.json({
-      clientSecret: session.client_secret,
-      sessionId: session.id,
-      expiresAt: session.expires_at
+      clientSecret: { value: tokenValue, expires_at: expiresAt },
+      sessionConfig,
+      expiresAt
     })
   } catch (err) {
     console.error('Server error in /api/session:', err)

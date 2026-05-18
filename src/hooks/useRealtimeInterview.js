@@ -107,11 +107,11 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
   // Handle realtime events from OpenAI
   const handleRealtimeEvent = useCallback((event) => {
     switch (event.type) {
-      case 'response.audio_transcript.delta':
+      case 'response.output_audio_transcript.delta':
         // Streaming transcript delta — update live display
         break
 
-      case 'response.audio_transcript.done':
+      case 'response.output_audio_transcript.done':
         if (event.transcript && event.transcript.trim() && !isFillerResponse(event.transcript)) {
           addToTranscript('ana', event.transcript.trim())
         }
@@ -126,7 +126,7 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         }
         break
 
-      case 'conversation.item.created':
+      case 'conversation.item.added':
         // Only use for fallback — primary capture is via specific events above
         break
 
@@ -135,17 +135,16 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         keepAnaSpeaking()
         break
 
-      case 'response.audio.started':
-      case 'response.audio.delta':
+      case 'response.output_audio.delta':
         keepAnaSpeaking()
         break
 
-      case 'response.audio.done':
+      case 'response.output_audio.done':
         if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
         speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 800)
         break
 
-      case 'conversation.item.completed':
+      case 'conversation.item.done':
         if (speakingWatchdogRef.current) clearTimeout(speakingWatchdogRef.current)
         speakingWatchdogRef.current = setTimeout(() => setStatus('active'), 500)
         break
@@ -223,8 +222,9 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
         throw new Error(err.error || 'Failed to get session token')
       }
 
-      const { clientSecret } = await sessionRes.json()
+      const { clientSecret, sessionConfig } = await sessionRes.json()
       if (!clientSecret?.value) throw new Error('Invalid session token received')
+      if (!sessionConfig) throw new Error('Invalid session config received')
 
       // 2. Get user microphone
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -261,7 +261,6 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
             dcRef.current.send(JSON.stringify({
               type: 'response.create',
               response: {
-                modalities: ['text', 'audio'],
                 instructions: 'Empieza la entrevista ahora mismo en español. Preséntate y haz la primera pregunta inmediatamente. No esperes a que el candidato hable primero.'
               }
             }))
@@ -289,21 +288,39 @@ export function useRealtimeInterview({ onTranscriptUpdate, onPartComplete, onInt
       const offer = await pc.createOffer()
       await pc.setLocalDescription(offer)
 
-      // 8. Send offer to OpenAI
-      const sdpRes = await fetch(
-        `https://api.openai.com/v1/realtime?model=gpt-4o-mini-realtime-preview`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${clientSecret.value}`,
-            'Content-Type': 'application/sdp'
-          },
-          body: offer.sdp
-        }
-      )
+      // 7b. Wait for ICE gathering to complete (required for bidirectional audio)
+      if (pc.iceGatheringState !== 'complete') {
+        await new Promise((resolve) => {
+          const checkState = () => {
+            if (pc.iceGatheringState === 'complete') {
+              pc.removeEventListener('icegatheringstatechange', checkState)
+              resolve()
+            }
+          }
+          pc.addEventListener('icegatheringstatechange', checkState)
+          setTimeout(() => {
+            pc.removeEventListener('icegatheringstatechange', checkState)
+            resolve()
+          }, 5000)
+        })
+      }
+
+      // 8. Send offer to OpenAI (GA Realtime calls endpoint — FormData with sdp + session)
+      const callBody = new FormData()
+      callBody.set('sdp', pc.localDescription.sdp)
+      callBody.set('session', JSON.stringify(sessionConfig))
+
+      const sdpRes = await fetch('https://api.openai.com/v1/realtime/calls', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${clientSecret.value}`
+        },
+        body: callBody
+      })
 
       if (!sdpRes.ok) {
-        throw new Error(`SDP exchange failed: ${sdpRes.status}`)
+        const detail = await sdpRes.text().catch(() => '')
+        throw new Error(`SDP exchange failed: ${sdpRes.status} ${detail}`)
       }
 
       const answerSdp = await sdpRes.text()

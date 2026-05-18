@@ -2327,3 +2327,53 @@ git add . && git commit -m "..." && git push
 
 Playground/ sigue siendo monorepo para FMD_FRAMEWORK, OpenMetadata,
 Sand_Metadata, LaPRAIRIE — pero HIRE_AI ya no aparece allí.
+
+---
+
+## Sesión 18 mayo 2026 — migración OpenAI Realtime Beta → GA
+
+### Problema
+Al probar la entrevista de voz, el frontend mostraba "No se pudo conectar con
+Ana. Verifica que el servidor está corriendo." El backend sí corría, pero los
+logs revelaban el error real: OpenAI retiró la **Realtime Beta API** el 7 de
+mayo de 2026. El servidor llamaba a `/v1/realtime/sessions` (beta) y el hook
+del frontend usaba el endpoint WebRTC beta — ambos descontinuados.
+
+### Migración aplicada (beta → GA)
+Guía de referencia: N1-AI `openai-realtime-webrtc-migration-guide` (GitHub).
+
+**`server/index.js` — endpoint `/api/session`:**
+- Token efímero: `/v1/realtime/sessions` → `/v1/realtime/client_secrets`
+- Config de sesión a la forma GA anidada (`session.audio.input` / `audio.output`)
+- Modelo `gpt-4o-mini-realtime-preview` → `gpt-realtime-mini`
+- Transcripción `whisper-1` → `gpt-4o-mini-transcribe`
+- `modalities` → `output_modalities`; añadido `session.type: 'realtime'`
+- Devuelve `sessionConfig` al frontend para el handshake WebRTC
+
+**`src/hooks/useRealtimeInterview.js` — flujo WebRTC:**
+- SDP exchange: `/v1/realtime?model=...` (SDP crudo) → `/v1/realtime/calls`
+  (`FormData` con campos `sdp` + `session`)
+- Añadida espera de ICE gathering antes de enviar el SDP (evita audio
+  unidireccional: Ana hablaba pero no se captaba el micro)
+- Eventos renombrados: `response.audio_transcript.*` →
+  `response.output_audio_transcript.*`, `response.audio.*` →
+  `response.output_audio.*`, `conversation.item.completed` →
+  `conversation.item.done`, `conversation.item.created` →
+  `conversation.item.added`
+- `response.create`: eliminado `modalities` (la sesión ya fija
+  `output_modalities`)
+
+### Fixes post-migración (feedback de prueba en vivo)
+1. **Voz más española**: voz `shimmer` → `marin` (voz GA más natural).
+   Instrucción de Ana reforzada con acento castellano peninsular explícito
+   (distinción c/z, "vosotros", vocabulario y entonación de España).
+2. **Ana repetía preguntas a mitad de entrevista**: VAD demasiado agresivo
+   cortaba respuestas largas. `turn_detection.threshold` 0.85 → 0.5 y
+   `silence_duration_ms` 800 → 1600 ms. Prompt reforzado: nunca re-preguntar
+   algo ya respondido; si falta info, hacer un follow-up corto en vez de
+   repetir la pregunta literal.
+
+### Validación
+- `POST /api/session` → HTTP 200, devuelve token `ek_...` válido y `sessionConfig`
+- Voz `marin` aceptada por `gpt-realtime-mini` (HTTP 200)
+- Flujo WebRTC completo verificado en navegador: Ana conecta y conversa
